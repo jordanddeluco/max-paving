@@ -7,6 +7,7 @@ import { defaultSettings, sampleData, sampleProspects } from './seed.js';
 import { budgetFrom, priceEstimate } from './calc.js';
 import { ensurePhases, syncSummary } from './jobflow.js';
 import { sampleHistory, SAMPLE_VERSION } from './seed-history.js';
+import { morePeople, sampleMore, SAMPLE_CREW, SAMPLE_ESTIMATORS } from './seed-more.js';
 import { ROLES } from './roles.js';
 
 export const COLLECTIONS = ['customers', 'leads', 'prospects', 'estimates', 'jobs', 'logs', 'time', 'invoices', 'staff', 'equipment', 'docs', 'bills', 'campaigns', 'timeoff', 'incidents', 'tracks'];
@@ -81,10 +82,12 @@ function fromV1(v1) {
   return o;
 }
 export function seedDb() {
-  const data = sampleData(), more = sampleHistory(data);
-  Object.keys(more).forEach(c => { data[c] = [...(data[c] || []), ...more[c]]; });
+  const data = sampleData(); data.staff.push(...morePeople());
+  const hist = sampleHistory(data), more = sampleMore(data, hist);
+  [hist, more].forEach(m => Object.keys(m).forEach(c => { data[c] = [...(data[c] || []), ...m[c]]; }));
   const settings = defaultSettings();
-  Object.assign(settings.goals, { revenue: 1400000 }); settings.cashOnHand = 148000; settings.cashAsOf = today();
+  settings.crews.splice(2, 0, { ...SAMPLE_CREW }); settings.estimators.push(...SAMPLE_ESTIMATORS);
+  Object.assign(settings.goals, { revenue: 1750000 }); settings.cashOnHand = 236000; settings.cashAsOf = today();
   const o = normalize({ settings, meta: { sample: true, created: today(), v: SAMPLE_VERSION, touched: false }, ...data });
   finishJobs(o);
   return o;
@@ -101,18 +104,31 @@ function finishJobs(o) {
 /* ---------------------------------------------------------------- local mode */
 // Older versions didn't record edits, so for them: any record that isn't sample data counts as an edit.
 const wasEdited = o => o.meta.touched !== undefined ? !!o.meta.touched : COLLECTIONS.some(c => o[c].some(r => !r.sample && !(c === 'staff' && /^s[1-5]$/.test(r.id))));
+/** Records someone added themselves (not part of the sample, not the website's team). */
+const ownRecords = o => COLLECTIONS.map(c => [c, o[c].filter(r => !r.sample && !(c === 'staff' && /^s[1-5]$/.test(r.id)))]).filter(([, rows]) => rows.length);
+/** A new sample company that keeps anything the person added to the old one. The old copy is kept too. */
+function refreshSample(o, raw) {
+  const key = `${KEY}.before-${today()}`;
+  try { localStorage.setItem(key, raw); }
+  catch (e) { // full: make room by dropping older backups, then try once more
+    try { Object.keys(localStorage).filter(k => k.startsWith(`${KEY}.before-`)).forEach(k => localStorage.removeItem(k)); localStorage.setItem(key, raw); } catch (e2) { /* no room for a backup copy */ }
+  }
+  const n = seedDb(), own = ownRecords(o);
+  own.forEach(([c, rows]) => { const ids = new Set(n[c].map(r => r.id)); n[c].push(...rows.filter(r => !ids.has(r.id))); });
+  if (own.length) n.meta.touched = true;
+  return n;
+}
 function loadLocal() {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const o = normalize(JSON.parse(raw)); o.jobs.forEach(j => { delete j._migrated; });
       // Sample data is dated around "today". Untouched sample data is refreshed so the demo never goes stale;
-      // anything that has been edited is left alone.
+      // a sample someone is trying things in is left alone for a week.
       const fresh = o.meta.sample && o.meta.v === SAMPLE_VERSION && o.meta.created === today();
-      if (o.meta.sample && !fresh && !wasEdited(o)) {
-        if (o.meta.v !== SAMPLE_VERSION) localStorage.setItem(`${KEY}.before-${today()}`, raw);
-        return seedDb();
-      }
+      // An older sample, or one more than a week old, is replaced too, keeping whatever was added to it.
+      const old = o.meta.v !== SAMPLE_VERSION || (o.meta.created || '') < addDays(today(), -7);
+      if (o.meta.sample && !fresh && (!wasEdited(o) || old)) return refreshSample(o, raw);
       S.oldSample = !!o.meta.sample && !fresh;
       return o;
     }

@@ -28,7 +28,7 @@ function list() {
   const groups = ['Open', ...STAGES, 'On hold', 'All'];
   const rows = st.s === 'All' ? all : st.s === 'Open' ? all.filter(isOpenJob) : all.filter(j => stage(j) === st.s);
   const counts = Object.fromEntries(groups.map(g => [g, g === 'All' ? all.length : g === 'Open' ? all.filter(isOpenJob).length : all.filter(j => stage(j) === g).length]));
-  const nextDate = j => (j.phases || []).filter(p => p.status !== 'Done' && p.start).map(p => p.start).sort()[0];
+  const nextDate = j => (j.phases || []).filter(p => p.status !== 'Done' && p.start).map(p => p.start < today() && (p.end || p.start) >= today() ? p.end || p.start : p.start).sort()[0];
   return hero({
     title: 'Jobs', sub: 'Every sold job from “getting ready” to closed out — one next action each, so nothing falls through the cracks.',
     actions: can.write('jobs') ? btn('New job', 'job-new', { ic: 'plus' }) : '',
@@ -38,7 +38,7 @@ function list() {
       { l: 'Job', v: j => `<strong>${esc(j.number)} · ${esc(j.name)}</strong> ${qbBadge(j)}<small class="muted block">${esc(custName(j.customerId))}</small>`, text: j => `${j.number} ${j.name} ${custName(j.customerId)} ${j.address || ''}` },
       { l: 'Stage', v: stageBadge },
       { l: 'Next action', v: j => { const n = nextAction(j); return `<span class="next next--${tone(n.tone)}">${esc(n.text)}</span>`; } },
-      { l: 'Next date', v: j => { const d = nextDate(j); return d ? `${weekday(d)} ${shortDate(d)}` : '<span class="muted">—</span>'; } },
+      { l: 'Next date', v: j => { const d = nextDate(j); return d ? `<span class="nowrap">${weekday(d)} ${shortDate(d)}</span>` : '<span class="muted">—</span>'; } },
       money_() && { l: 'Contract', r: true, v: j => money(contract(j)) + (pendingCOs(j).length ? `<small class="block txt-blue">+${money(pendingCOs(j).reduce((t, c) => t + num(c.amount), 0))} pending</small>` : '') },
       money_() && { l: 'Budget', v: j => { const s = budgetHealth(j); return s ? `<span class="badge badge--${s.tone}">${s.label}</span>` : ''; } },
     ].filter(Boolean), rows, { onRow: j => `data-act="job-open" data-id="${j.id}"`, emptyText: 'No jobs here.' })}

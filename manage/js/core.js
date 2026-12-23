@@ -22,6 +22,11 @@ export const shortDate = s => s ? parse(s).toLocaleDateString('en-US', { month: 
 export const weekday = s => parse(s).toLocaleDateString('en-US', { weekday: 'short' });
 export const monday = s => { const d = parse(s); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return iso(d); };
 export const isWeekend = s => [0, 6].includes(parse(s).getDay());
+/** Sample data only: a time earlier today, squeezed toward now in the early morning so nobody seems to start at 4 AM. */
+export const sampleAgo = min => {
+  const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), k = m >= 345 && m < 560 ? Math.max(.12, (m - 345) / 215) : 1;
+  return new Date(n - min * k * 60e3).toISOString();
+};
 export const inWords = n => n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : n > 0 ? `in ${n} days` : `${-n} days ago`;
 export const fmtTime = ts => ts ? new Date(ts).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '';
 export const hoursBetween = (a, b) => Math.max(0, (new Date(b) - new Date(a)) / 36e5);

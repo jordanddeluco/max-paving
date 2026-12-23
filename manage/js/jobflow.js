@@ -166,7 +166,11 @@ export function nextAction(j) {
     if (soon) { const g = gate(j, soon); return { text: `${soon.name} needs: ${g.open.map(i => i.key === 'locate' ? i.why : i.label.toLowerCase()).join(', ')}`, tone: daysUntil(soon.start) <= 5 ? 'red' : 'yellow' }; }
     if (unsched) { const e = earliest(j, unsched); return { text: `Schedule ${unsched.name}${e ? ` (not before ${shortDate(e)})` : ''}`, tone: 'yellow' }; }
     const next = ph.find(p => p.start);
-    if (next) return { text: `${next.name} ${next.start === today() ? 'today' : weekday(next.start) + ' ' + shortDate(next.start)}`, tone: 'blue' };
+    if (next) {
+      const day = d => d === today() ? 'today' : weekday(d) + ' ' + shortDate(d), end = next.end || next.start;
+      if (end < today()) return { text: `${next.name} was due ${day(end)}: mark it done or move it`, tone: 'yellow' };
+      return { text: next.start < today() ? `${next.name}, finishing ${day(end)}` : `${next.name} ${day(next.start)}`, tone: 'blue' };
+    }
   }
   if (st === 'Punch & walkthrough') {
     const openPunch = (j.punch || []).filter(x => x.status !== 'Verified').length;

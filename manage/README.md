@@ -24,7 +24,11 @@ It is plain HTML, CSS and JavaScript modules with no build step, styled to match
 | Logins & roles | — | Owner, General manager, Office, Estimator, Foreman, Crew |
 | QuickBooks | CSV exports | Live: customers, estimates, invoices, approved time out; payments in |
 
-The panel detects which mode it's in automatically. The GitHub Pages copy runs in local mode as a demo with sample data.
+The panel detects which mode it's in automatically. The GitHub Pages copy runs in local mode as a demo with sample data. It has no sign-in: anyone with the link lands on the owner's view, and what they change stays in their own browser.
+
+**Sample company.** The people on the website's team page appear with their real name, title and work contact only. Everyone else, and every customer, job and dollar, is made up. Sample dates follow today's date: a demo copy older than a week refreshes itself, and records the visitor added are kept.
+
+**Connect to QuickBooks.** The button on the Accounting page is a placeholder in local mode. The working connection is in server mode, below.
 
 ### Starting the server
 1. Copy `manage/server/.env.example` to `manage/server/.env` and fill it in. `APP_SECRET` is required; the QuickBooks keys are optional at first.
@@ -194,7 +198,8 @@ manage/
   js/charts.js                  the charts
   js/nav.js, js/roles.js        the menu, and who can use what
   js/track.js                   location sharing on the phone
-  js/seed.js, seed-history.js   default cost book / crews / assemblies + sample company
+  js/seed.js, seed-history.js,
+  js/seed-more.js               default cost book / crews / assemblies + sample company
   js/ui.js, js/core.js          shared UI and helpers
   js/weather.js                 National Weather Service forecast + go/no-go rules
   js/views/*.js                 one file per section

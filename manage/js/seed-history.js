@@ -1,9 +1,9 @@
 /* Two years of made-up history for the sample company, so the owner view, charts and lists have something to show.
    Every name, amount and location here is invented. Nothing is made up about the real people on the team:
    history, pay, hours and locations only use the fictional crew (sp0–sp7) and fictional estimators. */
-import { today, addDays, addMonths, monday, parse } from './core.js';
+import { today, addDays, addMonths, monday, parse, sampleAgo as ago } from './core.js';
 
-export const SAMPLE_VERSION = 6;
+export const SAMPLE_VERSION = 7;
 const X = { sample: true };
 // Small seeded random so the sample company is the same on every computer.
 const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -19,13 +19,12 @@ const WORK = {
   Residential: [['driveway replacement', 12500], ['walk & patio', 7800]],
 };
 const SEASON = [.35, .35, .75, 1.1, 1.3, 1.35, 1.25, 1.3, 1.25, 1.25, .9, .5];
-const OVERHEAD = [['Office pay', 9800, 'Office payroll'], ['Insurance', 3150, 'Sample Insurance Agency'], ['Rent & utilities', 1900, 'Sample Properties'], ['Fuel', 2600, 'Sample Fuel Co.'], ['Repairs & maintenance', 1700, 'Sample Diesel Repair'], ['Software & phones', 420, 'Sample Wireless'], ['Marketing', 650, 'Sample Print Shop']];
+const OVERHEAD = [['Office pay', 10900, 'Office payroll'], ['Insurance', 3800, 'Sample Insurance Agency'], ['Rent & utilities', 2600, 'Sample Properties'], ['Fuel', 3200, 'Sample Fuel Co.'], ['Repairs & maintenance', 2300, 'Sample Diesel Repair'], ['Software & phones', 420, 'Sample Wireless'], ['Marketing', 650, 'Sample Print Shop']];
 
 export function sampleHistory(base) {
-  const r = rng(20140), t = today(), d = n => addDays(t, n), pick = a => a[Math.floor(r() * a.length)], between = (a, b) => a + (b - a) * r();
+  const r = rng(153), t = today(), d = n => addDays(t, n), pick = a => a[Math.floor(r() * a.length)], between = (a, b) => a + (b - a) * r();
   const wkday = s => { const w = parse(s).getDay(); return w === 6 ? addDays(s, -1) : w === 0 ? addDays(s, 1) : s; };
   const at = (day, h, m = 0) => { const x = parse(day); x.setHours(h, m, 0, 0); return x.toISOString(); };
-  const ago = min => new Date(Date.now() - min * 60e3).toISOString();
   const round = n => Math.round(n / 50) * 50;
 
   /* customers + finished jobs, their leads and invoices */
@@ -37,11 +36,11 @@ export function sampleHistory(base) {
     { id: 'cp4', name: 'Winter budget-season emails', channel: 'Networking / chamber', start: d(18), end: d(60), cost: 400, notes: 'Boards set next year’s pavement budget in January.', ...X },
   ];
   const sources = [['Website form', 'cp3'], ['Referral', ''], ['Repeat customer', ''], ['Phone call', ''], ['Website form', 'cp3'], ['Referral', '']];
-  const estimators = ['Pat Rivera (sample)', 'Sam Cole (sample)'];
+  const estimators = ['Pat Rivera', 'Sam Cole'];
   const jobs = [], leads = [], invoices = [];
   let n = 100, inv = 1700;
   for (let back = 24; back >= 1; back--) {
-    const first = addMonths(t.slice(0, 8) + '01', -back), mon = parse(first).getMonth(), count = Math.max(1, Math.round(SEASON[mon] * (back > 12 ? 2.6 : 3)));
+    const first = addMonths(t.slice(0, 8) + '01', -back), mon = parse(first).getMonth(), count = Math.max(1, Math.round(SEASON[mon] * (back > 12 ? 3.4 : 4)));
     for (let k = 0; k < count; k++) {
       const ci = Math.floor(r() * customers.length), c = customers[ci], type = c.type === 'Residential' ? 'Concrete' : r() < .52 ? 'Asphalt' : r() < .8 ? 'Concrete' : 'Excavation';
       const [what, size] = pick(c.type === 'Residential' ? WORK.Residential : WORK[type]), place = PLACES[ci % PLACES.length];
@@ -49,7 +48,7 @@ export function sampleHistory(base) {
       const done = wkday(addDays(first, 4 + Math.floor(r() * 23))), start = wkday(addDays(done, -Math.ceil(value / 16000))), id = 'h' + ++n;
       const budget = round(value * (1 - marginPct - between(-.04, .05)));
       jobs.push({ id, number: 'J-0' + (n + 380), name: `${c.name.replace(' residence', '')} ${what}`, customerId: c.id, estimateId: '', address: place[0], lat: +(place[1] + between(-.02, .02)).toFixed(5), lng: +(place[2] + between(-.025, .025)).toFixed(5), type, crewId: type.toLowerCase(), start, end: done, status: 'Complete', value, budget: { total: budget }, finalCost: round(value * (1 - marginPct)), completed: done, pct: 100, notes: '', closeout: { walkthroughOn: done, walkthroughBy: 'Customer', waivers: true, warrantyLetter: true, photos: true, review: r() < .5, closedOn: addDays(done, 20) }, ...X });
-      const created = addDays(start, -Math.floor(between(18, 60))), src = c.type === 'Municipality' ? ['Other', ''] : back < 9 && r() < .22 ? ['Other', 'cp1'] : back < 11 && r() < .2 ? ['Drive-by', 'cp2'] : pick(sources);
+      const created = addDays(start, -Math.floor(between(18, 60))), src = c.type === 'Municipality' ? ['Bid invitation', ''] : back < 9 && r() < .22 ? ['Marketing outreach', 'cp1'] : back < 11 && r() < .2 ? ['Drive-by', 'cp2'] : pick(sources);
       leads.push({ id: 'hl' + n, created, contactedOn: addDays(created, r() < .82 ? 1 : 4), closedOn: addDays(created, 12), name: c.contact, company: c.type === 'Residential' ? '' : c.name, phone: c.phone, email: '', service: { Asphalt: 'Commercial Asphalt', Concrete: c.type === 'Residential' ? 'Residential Concrete' : 'Commercial Concrete', Excavation: 'Excavation & Site Prep' }[type], propertyType: c.type, address: place[0], source: src[0], campaignId: back <= 12 ? src[1] : '', assignedTo: pick(estimators), siteVisit: '', status: 'Won', jobId: id, value, notes: '', ...X });
       // Bigger jobs bill in two parts.
       const issued = addDays(done, 2), parts = value > 40000 ? [[.4, wkday(start)], [.6, issued]] : [[1, issued]];
@@ -57,7 +56,7 @@ export function sampleHistory(base) {
     }
     const losses = Math.round(count * between(1.4, 2.4));
     for (let k = 0; k < losses; k++) {
-      const created = addDays(first, Math.floor(r() * 26)), src = pick(sources), camp = back < 9 && r() < .15 ? ['Other', 'cp1'] : src, svc = pick(['Commercial Asphalt', 'Residential Concrete', 'Residential Concrete', 'Commercial Asphalt', 'Commercial Concrete', 'Excavation & Site Prep']);
+      const created = addDays(first, Math.floor(r() * 26)), src = pick(sources), camp = back < 9 && r() < .15 ? ['Marketing outreach', 'cp1'] : back < 11 && r() < .12 ? ['Drive-by', 'cp2'] : r() < .08 ? ['Bid invitation', ''] : src, svc = pick(['Commercial Asphalt', 'Residential Concrete', 'Residential Concrete', 'Commercial Asphalt', 'Commercial Concrete', 'Excavation & Site Prep']);
       leads.push({ id: `hx${back}-${k}`, created, contactedOn: addDays(created, r() < .75 ? 1 : 5), closedOn: addDays(created, 21), name: 'Sample contact', company: /Residential/.test(svc) ? '' : `Sample property ${back}${k}`, phone: '', email: '', service: svc, propertyType: /Residential/.test(svc) ? 'Residential' : 'Commercial', address: pick(PLACES)[0], source: camp[0], campaignId: back <= 12 ? camp[1] : '', assignedTo: pick(estimators), siteVisit: '', status: 'Lost', lostReason: pick(['Price', 'Price', 'Price', 'No response', 'No response', 'Timing', 'Went with someone else', 'Budget cut']), notes: '', ...X });
     }
   }
@@ -101,7 +100,7 @@ export function sampleHistory(base) {
   /* give the base sample's open jobs a place on the map, and leads a first-call date */
   const where = { j1: [38.9478, -94.4025], j2: [39.0169, -94.2816], j3: [38.8814, -94.8191], j4: [39.0149, -94.1983], j5: [39.0732, -94.4391], j6: [39.1664, -94.6131] };
   base.jobs.forEach(j => { if (where[j.id]) [j.lat, j.lng] = where[j.id]; });
-  base.staff.filter(p => /^sp/.test(p.id)).forEach((p, i) => Object.assign(p, {
+  base.staff.filter(p => /^sp\d$/.test(p.id) && !p.hired).forEach((p, i) => Object.assign(p, {
     employment: 'Full time', hired: d(-[2360, 1510, 1120, 410, 1980, 760, 230, 2890][i % 8]), timeOffDays: [15, 10, 10, 5, 15, 10, 5, 15][i % 8], reviewOn: d([48, 95, 130, 21, 60, 160, 75, 110][i % 8]),
     emergency: 'Sample contact, (816) 555-01' + (60 + i), shirt: ['XL', 'L', 'M', 'L', 'XL', 'M', 'L', 'XXL'][i % 8], boots: String(9 + i % 4), ppeOn: d(-90 + i * 6), vehicle: i % 4 ? '' : `Truck ${i / 4 + 1}`, issued: i % 4 ? '' : 'Yard key, fuel card',
     paperwork: { i9: true, w4: true, handbook: i !== 6, driver: (p.certs || []).some(c => /CDL/.test(c.name)), locationNotice: i !== 3 },

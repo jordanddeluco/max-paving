@@ -1,9 +1,9 @@
 /* Production overview: today's jobs against target, the job board by stage, crew output, equipment, what's missing. */
-import { esc, num, money, kmoney, fix, today, addDays, fmtDate, shortDate, weekday, icon, badge } from '../core.js';
+import { esc, num, money, kmoney, fix, today, addDays, parse, fmtDate, shortDate, weekday, icon, badge } from '../core.js';
 import { db, can } from '../store.js';
 import { hero, card, btn, linkBtn, crewName, crewDot, custName, bar, empty } from '../ui.js';
 import { FIELD } from '../roles.js';
-import { STAGES, stage, isOpenJob, phaseOn, phaseDays, nextAction, isWorkday } from '../jobflow.js';
+import { STAGES, stage, isOpenJob, phaseOn, phaseDays, phaseOrderKind, nextAction, isWorkday } from '../jobflow.js';
 import { eqStatus } from '../derive.js';
 import { production, marginBy, tonCheck, onTheClock, isDone, wip, backlog, inRange } from '../biz.js';
 import { columns, hbars, C } from '../charts.js';
@@ -49,8 +49,12 @@ export default {
   },
 };
 function scoreCard(j, ph, clock) {
-  const t = today(), logs = db.logs.filter(x => x.jobId === j.id && inRange(x.date, ph.start, t)), days = phaseDays(ph), day = Math.min(days, Math.max(1, Math.round((new Date(t) - new Date(ph.start)) / 864e5) + 1));
-  const kind = num(ph.order && ph.order.qty) ? [num(ph.order.qty), ph.order.unit === 'CY' ? 'CY' : 't', ph.order.unit === 'CY' ? 'concreteCY' : 'hmaTons'] : num(ph.qty) ? [num(ph.qty), ph.unit, 'qtyDone'] : null;
+  const t = today(), logs = db.logs.filter(x => x.jobId === j.id && inRange(x.date, ph.start, t)), end = ph.end || ph.start;
+  let days = 0, day = 0; // working days; a phase set on a weekend counts the days it has
+  for (let d = ph.start; d <= end; d = addDays(d, 1)) if (isWorkday(d)) { days++; if (d <= t) day++; }
+  if (!days) { days = phaseDays(ph); day = Math.min(days, Math.round((parse(t) - parse(ph.start)) / 864e5) + 1); }
+  day = Math.max(1, day);
+  const kind = num(ph.order && ph.order.qty) ? [num(ph.order.qty), ph.order.unit === 'CY' ? 'CY' : 't', ph.order.unit === 'CY' ? 'concreteCY' : (ph.order.kind || phaseOrderKind(ph)) === 'rock' ? 'baseTons' : 'hmaTons'] : num(ph.qty) ? [num(ph.qty), ph.unit, 'qtyDone'] : null;
   const done = kind ? logs.reduce((s, x) => s + num(x[kind[2]]), 0) : 0, target = kind ? kind[0] / days : 0, todayDone = kind ? logs.filter(x => x.date === t).reduce((s, x) => s + num(x[kind[2]]), 0) : 0;
   const here = clock.filter(c => c.t.jobId === j.id).length;
   return `<a class="score__card" href="#jobs/${j.id}"><span class="score__crew">${crewDot(ph.crewId)}${esc(crewName(ph.crewId))} · day ${day} of ${days}</span><strong>${esc(j.name)}</strong><small>${esc(ph.name)}${here ? ` · ${here} on the clock` : ''}</small>

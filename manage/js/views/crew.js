@@ -337,7 +337,7 @@ function reports() {
   }), `<div class="toolbar">${searchBox()}</div>` + table([
     { l: 'Date', v: g => fmtDate(g.date) },
     { l: 'Job', v: g => esc(jobLabel(find('jobs', g.jobId))) },
-    { l: 'Crew', v: g => `${crewDot(g.crewId)} ${esc(crewName(g.crewId))}` },
+    { l: 'Crew', v: g => `<span class="nowrap">${crewDot(g.crewId)} ${esc(crewName(g.crewId))}</span>` },
     { l: 'Hours', r: true, v: g => fix(g.manHours, 1) },
     { l: 'Material', v: g => [num(g.hmaTons) && `${fix(g.hmaTons)} t HMA`, num(g.concreteCY) && `${fix(g.concreteCY)} CY`, num(g.baseTons) && `${fix(g.baseTons)} t base`].filter(Boolean).join(' · ') || '<span class="muted">—</span>' },
     { l: 'Done', v: g => num(g.qtyDone) ? `${fix(g.qtyDone, 0)} ${esc(g.qtyUnit || '')}` : '' },
@@ -446,7 +446,7 @@ function people() {
     actions: can.write('staff') ? btn('Add person', 'person-new', { ic: 'plus' }) : '',
   }), `<div class="toolbar"><input class="search" type="search" placeholder="Search people…" data-on-input="search" data-key="people" aria-label="Search people"><div class="chips">${['Active', 'Inactive', 'All'].map(s => `<button type="button" class="chip${s === st.s ? ' is-on' : ''}" data-act="filter" data-key="people" data-v="${s}">${s}</button>`).join('')}</div></div>` + table([
     { l: 'Name', v: p => `<span class="cell-person"><span class="avatar avatar--sm">${esc(initials(p.name))}</span><span><strong>${esc(p.name)}</strong><small class="muted block">${esc(p.title || '')}</small></span></span>`, text: p => p.name + ' ' + (p.title || '') },
-    { l: 'Crew', v: p => p.crewId ? `${crewDot(p.crewId)} ${esc(crewName(p.crewId))}` : '<span class="muted">Office</span>' },
+    { l: 'Crew', v: p => p.crewId ? `<span class="nowrap">${crewDot(p.crewId)} ${esc(crewName(p.crewId))}</span>` : '<span class="muted">Office</span>' },
     { l: 'Phone', v: p => p.phone ? `<a onclick="event.stopPropagation()" href="tel:${esc(p.phone.replace(/[^\d+]/g, ''))}">${esc(p.phone)}</a>` : '' },
     { l: 'Certifications', v: p => (p.certs || []).map(c => { const s = expStatus(c.expires); return `<span class="badge badge--${s === 'Expired' ? 'red' : s === 'Expiring' ? 'yellow' : 'gray'}" title="${c.expires ? 'Expires ' + esc(c.expires) : 'No expiry'}">${esc(c.name)}</span>`; }).join(' ') },
     can.money() && { l: 'Rate', r: true, v: p => num(p.rate) ? money(p.rate, true) + '/h' : '' },

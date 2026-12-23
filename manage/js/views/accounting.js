@@ -8,11 +8,16 @@ import { pnl, months, receivable, payable, retained, wip, isDone, costByType, bi
 import { columns, hbars, C } from '../charts.js';
 import { thePeriod, periodPicker, p100, change, tile, goalText, more } from './parts.js';
 
+// Only the button for now: nothing is connected and nothing is sent.
+const quickbooks = () => `<section class="card connect"><span class="connect__mark">${icon('link')}</span><div class="connect__text"><h2>QuickBooks</h2><p>Not connected yet. Once it is, invoices, bills and payments can stay in step with your books.</p></div>${btn('Connect to QuickBooks', 'qb-soon', { kind: 'black' })}</section>`;
+act({ 'qb-soon'() { toast('QuickBooks isn’t set up yet. This button is ready for when it is.'); } });
+
 export function overview() {
   const p = thePeriod(), a = pnl(p.from, p.to), b = pnl(p.pFrom, p.pTo), ar = receivable(), ap = payable(), g = db.settings.goals || {}, ms = months(12), held = retained();
   const row = (l, x, y, cls = '') => `<tr class="${cls}"><td>${l}</td><td class="r">${money(x)}</td><td class="r muted">${a.revenue ? p100(x / a.revenue) : '—'}</td><td class="r">${money(y)}</td></tr>`;
   const keys = o => Object.keys(o), jobKeys = [...new Set([...COST_KEYS, 'Total'].filter(k => a.job[k] || b.job[k]))], ohKeys = [...new Set([...keys(a.cats), ...keys(b.cats)])];
   return hero({ title: 'Accounting', sub: S.mode === 'server' && S.qboConfigured ? 'How the business is doing, from what’s entered here. QuickBooks keeps the official books.' : 'How the business is doing, from what’s entered here. Your accounting software keeps the official books.', actions: periodPicker() + btn('New invoice', 'inv-new', { ic: 'plus' }) }) + `<div class="page">
+    ${S.mode === 'server' && S.qboConfigured ? '' : quickbooks()}
     <section class="tiles">
       ${tile('Revenue billed', kmoney(a.revenue), change(a.revenue, b.revenue, { vs: p.vs }), { trend: ms.map(m => m.revenue) })}
       ${tile('Gross profit', kmoney(a.gross), change(a.gross, b.gross, { vs: p.vs }), { goal: goalText(a.grossPct, num(g.marginPct) / 100, { fmt: p100 }) })}

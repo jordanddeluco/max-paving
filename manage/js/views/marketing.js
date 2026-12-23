@@ -25,7 +25,7 @@ export function overview() {
       ${tile('Called back in time', p100(now.quick), '<span class="muted">same or next business day, as promised on the website</span>')}
     </section>
     <div class="grid-2 grid-2--wide">
-      ${card('Leads and wins by month', columns({ labels: ms.map(m => monthLabel(m.k)), long: ms.map(m => monthLabel(m.k, true)), series: [{ name: 'Leads', color: C.gold, values: ms.map(m => m.got) }, { name: 'Won', color: C.blue, values: ms.map(m => m.won) }], fmt: v => String(v), axis: v => String(Math.round(v)), height: 220, label: 'Leads received and jobs won for each of the last 12 months' }))}
+      ${card('Leads and wins by month', columns({ labels: ms.map(m => monthLabel(m.k)), long: ms.map(m => monthLabel(m.k, true)), series: [{ name: 'Leads', color: C.gold, values: ms.map(m => m.got) }, { name: 'Won', color: C.blue, values: ms.map(m => m.won) }], fmt: v => String(v), axis: v => String(Math.round(v)), height: 330, label: 'Leads received and jobs won for each of the last 12 months' }))}
       <div class="stack">
         ${card('Open leads by stage', `<div class="pipe">${stages.map(([s, ls]) => `<a class="pipe__row" href="#sales/leads"><span>${s}</span>${bar(ls.length, maxS)}<b>${ls.length}</b></a>`).join('')}</div>`, { right: more('Leads', '#sales/leads') })}
         ${card('Proposals to follow up', due.length ? `<ul class="rows">${due.slice(0, 4).map(e => `<li><a href="#estimates/${e.id}">${icon('file')}<span class="rows__main"><strong>${esc(e.title)}</strong><small>${esc(custName(e.customerId))}, sent ${inWords(daysUntil(e.sentOn || e.date))}</small></span><b class="small">${kmoney(estTotals(e).headline.price)}</b></a></li>`).join('')}</ul>` : '<p class="muted">No proposals are waiting on an answer.</p>')}

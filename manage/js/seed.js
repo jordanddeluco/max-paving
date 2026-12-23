@@ -1,6 +1,6 @@
 /* Default settings (cost book, crews, assemblies) and the sample company used for demos.
    Every sample record has sample: true so "Clear sample data" can remove it. */
-import { uid, today, addDays, monday } from './core.js';
+import { uid, today, addDays, monday, sampleAgo } from './core.js';
 
 // Placeholder unit costs so the sample estimates add up. Replace in Settings → Cost book.
 const COST_BOOK = [
@@ -179,11 +179,11 @@ export function sampleProspects() {
 }
 
 const realStaff = () => [
-  { id: 's1', name: 'Gary Stucker', title: 'Owner', crewId: '', phone: '(816) 220-7777', email: 'gary@maxpavingkc.com', rate: '', active: 'Active', certs: [] },
-  { id: 's2', name: 'Wendell Gourley', title: 'Lead Estimator & Project Manager', crewId: '', phone: '(816) 220-7777', email: 'wendell@maxpavingkc.com', rate: '', active: 'Active', certs: [] },
-  { id: 's3', name: 'Mike Gann', title: 'Superintendent', crewId: '', phone: '(816) 220-7777', email: '', rate: '', active: 'Active', certs: [{ name: 'OSHA 30', number: '', expires: '' }] },
-  { id: 's4', name: 'Christina Parton', title: 'Controller', crewId: '', phone: '(816) 220-7777', email: 'christina@maxpavingkc.com', rate: '', active: 'Active', certs: [] },
-  { id: 's5', name: 'Daniel Cushman', title: 'Contract Administrator', crewId: '', phone: '(816) 220-7777', email: 'daniel@maxpavingkc.com', rate: '', active: 'Active', certs: [] },
+  { id: 's1', name: 'Gary Stucker', title: 'Owner & President', crewId: '', phone: '(816) 220-7777', email: 'gary@maxpavingkc.com', rate: '', active: 'Active', employment: 'Full time', certs: [] },
+  { id: 's2', name: 'Wendell Gourley', title: 'Lead Estimator & Project Manager', crewId: '', phone: '(816) 220-7777', email: 'wendell@maxpavingkc.com', rate: '', active: 'Active', employment: 'Full time', certs: [] },
+  { id: 's3', name: 'Mike Gann', title: 'Superintendent', crewId: '', phone: '(816) 220-7777', email: '', rate: '', active: 'Active', employment: 'Full time', certs: [{ name: 'OSHA 30', number: '', expires: '' }] },
+  { id: 's4', name: 'Christina Parton', title: 'Controller', crewId: '', phone: '(816) 220-7777', email: 'christina@maxpavingkc.com', rate: '', active: 'Active', employment: 'Full time', certs: [] },
+  { id: 's5', name: 'Daniel Cushman', title: 'Contract Administrator', crewId: '', phone: '(816) 220-7777', email: 'daniel@maxpavingkc.com', rate: '', active: 'Active', employment: 'Full time', certs: [] },
 ];
 
 export function sampleData() {
@@ -243,19 +243,19 @@ export function sampleData() {
       closeout: { walkthroughOn: d(-340), walkthroughBy: 'Summit PM', waivers: true, warrantyLetter: true, photos: true, review: true, closedOn: d(-300) } },
     { id: 'j4', number: 'J-0995', name: 'Miller driveway', customerId: 'c5', estimateId: '', address: 'Grain Valley, MO', type: 'Concrete', crewId: 'concrete', start: d(-64), end: d(-61), status: 'Complete', value: 11800, completed: d(-60), pct: 100, notes: '', ...S,
       closeout: { walkthroughOn: d(-60), walkthroughBy: 'Homeowner', warrantyLetter: true } },
-    { id: 'j5', number: 'J-1003', name: 'Riverside drive lane regrade', customerId: 'c2', estimateId: '', address: 'Independence, MO', type: 'Excavation', status: 'Active', value: 4200, completed: '', pct: 0, notes: '', ...S,
+    { id: 'j5', number: 'J-1003', name: 'Riverside drive lane regrade', customerId: 'c2', estimateId: '', address: 'Independence, MO', type: 'Excavation', status: 'Active', value: 4200, budget: { total: 3150 }, completed: '', pct: 0, notes: '', ...S,
       site: { contact: 'Front office', phone: '(816) 555-0177', gate: 'Gate code 4410', notes: '' }, locate: { state: 'MO', ticket: '26102788', called: d(-3) }, permit: { needed: 'no' },
       phases: [PH('p6', 'Excavation & grading', 'excavation', d(1), d(1), 'Planned', { startTime: '07:00', notifiedOn: d(-2) })] },
-    { id: 'j6', number: 'J-1004', name: 'Northland dock apron', customerId: 'c8', estimateId: '', address: 'Riverside, MO', type: 'Concrete', status: 'Active', value: 18400, completed: '', pct: 0, notes: 'Phase around receiving hours.', ...S,
+    { id: 'j6', number: 'J-1004', name: 'Northland dock apron', customerId: 'c8', estimateId: '', address: 'Riverside, MO', type: 'Concrete', status: 'Active', value: 18400, budget: { total: 13800 }, completed: '', pct: 0, notes: 'Phase around receiving hours.', site: { contact: 'Sam Patel', phone: '(816) 555-0129', gate: '', notes: 'Receiving is 6 to 11 AM.' }, ...S,
       changes: [{ id: 'co1', number: 'CO-1', desc: 'Second dock door apron (customer request)', amount: 6200, cost: 4300, status: 'Pending', requested: d(-1), source: 'office' }] },
   ];
 
   // This week's clock history for the asphalt and excavation crews (yesterday + today).
   const at = (day, h, m = 0) => { const x = new Date(day + 'T00:00:00'); x.setHours(h, m, 0, 0); return x.toISOString(); };
   const time = [];
-  ['sp0', 'sp1', 'sp2', 'sp3'].forEach(s => {
+  ['sp0', 'sp1', 'sp2', 'sp3'].forEach((s, i) => {
     time.push({ id: uid(), staffId: s, jobId: 'j1', costCode: 'Milling', date: d(-1), start: at(d(-1), 7), end: at(d(-1), 17, 30), breakMin: 30, hours: 10, status: 'submitted', source: 'crew', notes: '', ...S });
-    time.push({ id: uid(), staffId: s, jobId: 'j1', costCode: 'Asphalt paving', date: t, start: at(t, 6, 45), end: '', breakMin: 0, hours: 0, status: 'open', source: 'crew', notes: '', ...S });
+    time.push({ id: uid(), staffId: s, jobId: 'j1', costCode: 'Asphalt paving', date: t, start: sampleAgo(198 - i * 2), end: '', breakMin: 0, hours: 0, status: 'open', source: 'crew', notes: '', ...S });
   });
   for (let i = 0; i < 4; i++) {
     const day = addDays(wk, i); if (day >= d(-1)) break;
@@ -279,7 +279,7 @@ export function sampleData() {
       { id: 'l2', created: d(-2), name: 'Lisa Grant', company: '', phone: '(816) 555-0185', email: '', service: 'Residential Concrete', propertyType: 'Residential', address: 'Lee\'s Summit, MO', timeline: '1–3 months', source: 'Referral', assignedTo: 'Wendell Gourley', siteVisit: d(2), status: 'Site visit', notes: 'Driveway replacement, ~900 SF.', ...S },
       { id: 'l3', created: d(-4), name: 'Facilities office', company: 'Eastside Medical Building', phone: '(816) 555-0151', email: '', service: 'Asphalt Mill & Overlay', propertyType: 'Commercial', address: 'Kansas City, MO', timeline: '3+ months', source: 'Phone call', assignedTo: 'Daniel Cushman', siteVisit: d(-3), status: 'Proposal sent', notes: 'Wants good / better / best pricing.', ...S },
       { id: 'l4', created: d(-12), name: 'Board treasurer', company: 'Prairie Ridge HOA', phone: '(913) 555-0104', email: '', service: 'Concrete Repair & Replacement', propertyType: 'HOA / Multifamily', address: 'Overland Park, KS', timeline: 'Within 30 days', source: 'Repeat customer', assignedTo: 'Wendell Gourley', siteVisit: d(-10), status: 'Proposal sent', notes: '', ...S },
-      { id: 'l5', created: d(-30), name: 'Chris Long', company: '', phone: '(816) 555-0108', email: '', service: 'Residential Asphalt', propertyType: 'Residential', address: 'Oak Grove, MO', timeline: 'Just exploring', source: 'Website form', assignedTo: 'Daniel Cushman', siteVisit: '', status: 'Lost', notes: 'Went with a sealcoat-only company.', ...S },
+      { id: 'l5', created: d(-30), name: 'Chris Long', company: '', phone: '(816) 555-0108', email: '', service: 'Residential Asphalt', propertyType: 'Residential', address: 'Oak Grove, MO', timeline: 'Just exploring', source: 'Website form', assignedTo: 'Pat Rivera', siteVisit: '', status: 'Lost', notes: 'Went with a sealcoat-only company.', ...S },
     ],
     estimates,
     jobs,

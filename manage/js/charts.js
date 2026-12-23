@@ -24,23 +24,27 @@ export function columns(o) {
   return `<figure class="ch" data-ch="${id}">${legend(series)}<div class="ch__plot">${plot(o, 720)}<div class="ch__tip" hidden></div></div>${asTable(long, series, fmt, head)}</figure>`;
 }
 const drawn = new Map(); let later = 0;
+// Redraw when a chart's own box changes size, whatever the reason (window, menu, zoom, a card reflowing).
+const watch = window.ResizeObserver ? new ResizeObserver(() => { if (!later) later = requestAnimationFrame(() => { later = 0; fit(); }); }) : null;
 /** Redraw each chart on the page at the width it really has. */
 function fit() {
   drawn.forEach((o, id) => {
     const f = document.querySelector(`[data-ch="${id}"]`); if (!f) return drawn.delete(id);
-    const w = Math.round(f.clientWidth); if (w < 60 || w === f._w) return;
+    if (watch && !f._seen) { f._seen = true; watch.observe(f); }
+    const w = Math.floor(f.clientWidth); if (w < 60 || w === f._w) return;
     f._w = w; f.querySelector('svg').outerHTML = plot(o, w);
   });
 }
 addEventListener('resize', () => { if (!later) later = requestAnimationFrame(() => { later = 0; fit(); }); });
-const layout = (o, W) => ({ L: 52, R: 10, band: (W - 62) / o.labels.length });
-function plot({ labels, series, axis = kmoney, height = 240, ref = null, label = '' }, W) {
-  const H = height, L = 52, R = 10, T = 14, B = 26;
+function plot(o, W) {
+  const { labels, series, axis = kmoney, height = 240, ref = null, label = '' } = o, H = height, R = 12, T = 18, B = 26;
   const all = series.flatMap(s => s.values).filter(v => v != null).concat(ref ? [ref.value] : []);
   const hi = Math.max(0, ...all), lo = Math.min(0, ...all), step = nice((hi - lo || 1) / 4), top = Math.ceil(hi / step) * step || step, bot = Math.floor(lo / step) * step;
-  const y = v => T + (H - T - B) * (1 - (v - bot) / (top - bot)), band = (W - L - R) / labels.length, x = i => L + band * i;
   const ticks = []; for (let v = bot; v <= top + step / 2; v += step) ticks.push(v);
-  const cols = series.filter(s => !s.line), w = Math.min(24, (band - 8 - 2 * (cols.length - 1)) / Math.max(1, cols.length)), full = cols.length * w + 2 * (cols.length - 1);
+  const L = Math.max(34, Math.max(...ticks.map(v => String(axis(v)).length)) * 7.4 + 12); // room for the longest number on the left
+  o._L = L; o._band = (W - L - R) / labels.length;
+  const y = v => T + (H - T - B) * (1 - (v - bot) / (top - bot)), band = (W - L - R) / labels.length, x = i => L + band * i;
+  const cols = series.filter(s => !s.line), w = Math.max(2, Math.min(24, (band - 8 - 2 * (cols.length - 1)) / Math.max(1, cols.length))), full = cols.length * w + 2 * (cols.length - 1);
   const every = Math.max(1, Math.ceil(labels.length * (labels.some(l => l.length > 3) ? 50 : 32) / (W - L - R)));
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">
       ${ticks.map(v => `<line class="ch__grid${Math.abs(v) < step / 1e6 ? ' is-zero' : ''}" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="ch__tick" x="${L - 8}" y="${y(v) + 3.5}" text-anchor="end">${axis(v)}</text>`).join('')}
@@ -72,7 +76,7 @@ document.addEventListener('pointermove', e => {
   document.querySelectorAll('.ch.is-hover').forEach(f => { if (!plot || !f.contains(plot)) { f.classList.remove('is-hover'); hide(f); } });
   if (!plot) return;
   const fig = plot.closest('.ch'), o = drawn.get(fig.dataset.ch); if (!o) return;
-  const W = fig._w || 720, d = layout(o, W), names = o.long || o.labels, fmt = o.fmt || money, box = plot.getBoundingClientRect(), k = box.width / W;
+  const W = fig._w || 720, d = { L: o._L, band: o._band }, names = o.long || o.labels, fmt = o.fmt || money, box = plot.getBoundingClientRect(), k = box.width / W;
   const i = Math.floor(((e.clientX - box.left) / k - d.L) / d.band);
   if (i < 0 || i >= names.length) return hide(fig);
   fig.classList.add('is-hover');

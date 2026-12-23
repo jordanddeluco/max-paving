@@ -320,7 +320,7 @@ function data() {
   const local = S.mode === 'local';
   return page('data', local ? 'Right now everything is saved in this browser on this computer.' : 'Everything is saved on the Max Paving server and shared with the team.', `
     <div class="grid-2">
-      ${card(local ? 'Local mode' : 'Server mode', local ? `<p>This copy keeps data in this browser only — great for trying things out. To give the whole team one shared copy, logins and QuickBooks:</p>
+      ${card(local ? 'Saved in this browser' : 'Shared with the team', local ? `<p>This is the demo copy. It keeps data in this browser only, so anything you change stays with you. To give the whole team one shared copy, logins and QuickBooks:</p>
         <ol class="steps-list"><li>Install Node.js 18 or newer on the office computer or a small cloud server.</li><li>Run <code>node manage/server/server.mjs</code> (settings in <code>manage/server/.env</code>).</li><li>Open the address it prints, create the owner login, and choose “The data saved in this browser” to bring this data along.</li></ol>`
         : `<p>Signed in as <b>${esc(S.user.name)}</b> (${esc(S.user.roleLabel)}). Changes save to the server instantly and reach everyone within 20 seconds.</p><p class="muted small">Back up the server’s <code>data</code> folder regularly — it is the company’s database.</p>`, { eyebrow: 'Where your data lives' })}
       ${card('Backup & restore', `<div class="export-list">

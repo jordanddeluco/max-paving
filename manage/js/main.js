@@ -50,14 +50,14 @@ ui.rerender = () => { const y = window.scrollY; render(); window.scrollTo(0, y);
 
 function banner() {
   const b = $('#banner');
-  if (store.db.meta.sample && can.settings()) b.innerHTML = `<div class="banner"><span><strong>Sample data.</strong> These customers, jobs and dollars are made up so you can see how everything works.</span><span class="btn-row">${S.oldSample ? '<button type="button" class="btn btn--ghost btn--sm" data-act="data-refresh">Load the new sample</button>' : ''}<a class="btn btn--ghost btn--sm" href="#settings/data">Clear it</a></span></div>`;
+  if (store.db.meta.sample && can.settings()) b.innerHTML = `<div class="banner"><span><strong>Sample data.</strong> The customers, jobs, crew and dollars are made up. Click anything: changes stay in your browser.</span><span class="btn-row">${S.oldSample ? '<button type="button" class="btn btn--ghost btn--sm" data-act="data-refresh">Load the new sample</button>' : ''}<a class="btn btn--ghost btn--sm" href="#settings/data">Clear it</a></span></div>`;
   else b.innerHTML = '';
 }
 
 function topbar() {
   const u = S.user;
   $('#top-user').innerHTML = S.mode === 'local'
-    ? `<label class="viewas"><span>View as</span><select data-on-change="view-as" aria-label="View as">${Object.entries(ROLES).map(([k, r]) => `<option value="${k}"${store.viewingAs() === k ? ' selected' : ''}>${r.label}</option>`).join('')}</select></label><a class="mode-pill" href="#settings/data" title="Data is kept in this browser. Run the Max Paving server to share it with the team and connect QuickBooks.">${icon('link')}<span>Local mode</span></a>`
+    ? `<label class="viewas"><span>View as</span><select data-on-change="view-as" aria-label="View as">${Object.entries(ROLES).map(([k, r]) => `<option value="${k}"${store.viewingAs() === k ? ' selected' : ''}>${r.label}</option>`).join('')}</select></label><a class="mode-pill" href="#settings/data" title="Changes you make here stay in this browser.">${icon('link')}<span>${store.db.meta.sample ? 'Demo' : 'This browser'}</span></a>`
     : `<span class="sync-pill" id="sync-pill"></span>
        <div class="user-menu">
          <button type="button" class="user-menu__btn" data-act="user-menu" aria-expanded="false"><span class="avatar">${esc(initials(u.name))}</span><span class="user-menu__name">${esc(u.name)}<small>${esc(u.roleLabel || u.role)}</small></span></button>

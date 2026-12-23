@@ -30,10 +30,10 @@ function leads() {
   const showClosed = (ui.filters.leads || {}).closed;
   const stages = showClosed ? LEAD_STAGES : LEAD_STAGES.filter(s => s !== 'Lost');
   const col = s => {
-    const cut = addDays(today(), -60); // closed leads stay in the numbers; the board only shows recent ones
+    const cut = addDays(today(), -30); // closed leads stay in the numbers; the board only shows recent ones
     const ls = db.leads.filter(l => l.status === s && (!['Won', 'Lost'].includes(s) || (l.closedOn || l.created || '') >= cut)).sort((a, b) => (b.created || '').localeCompare(a.created || ''));
     return `<section class="kcol" data-stage="${esc(s)}" data-drop="lead">
-      <header><span>${esc(s)}${['Won', 'Lost'].includes(s) ? ' <small>last 60 days</small>' : ''}</span><em>${ls.length}</em></header>
+      <header><span>${esc(s)}${['Won', 'Lost'].includes(s) ? ' <small>last 30 days</small>' : ''}</span><em>${ls.length}</em></header>
       <div class="kcol__cards">${ls.map(leadCard).join('') || '<p class="kcol__empty">Drop a lead here</p>'}</div>
     </section>`;
   };
