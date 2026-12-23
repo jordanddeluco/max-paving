@@ -1,6 +1,9 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "site", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "8877"], "port": 8877 }
+    { "name": "site", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "8877"], "port": 8877 },
+    { "name": "site-alt", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "8879"], "port": 8879 },
+    { "name": "manage-server", "runtimeExecutable": "node", "runtimeArgs": ["C:/projects/Max Paving/manage/server/server.mjs"], "port": 8790 },
+    { "name": "manage-server-test", "runtimeExecutable": "node", "runtimeArgs": ["C:/projects/Max Paving/manage/server/server.mjs", "--data=C:/Users/jorda_hnld9qw/AppData/Local/Temp/claude/C--projects-Max-Paving/533dec91-ab9f-4029-af1d-d4131dac859f/scratchpad/mp-data"], "port": 8790 }
   ]
 }

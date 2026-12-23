@@ -82,7 +82,7 @@ const unseal = box => {
 };
 
 // Shared business data: { seq, settings, meta, collections: { name: { id: record } }, tombstones: [] }
-const COLLECTIONS = ['customers', 'leads', 'prospects', 'estimates', 'jobs', 'logs', 'time', 'invoices', 'staff', 'equipment', 'docs'];
+const COLLECTIONS = ['customers', 'leads', 'prospects', 'estimates', 'jobs', 'logs', 'time', 'invoices', 'staff', 'equipment', 'docs', 'bills', 'campaigns', 'timeoff', 'incidents', 'tracks'];
 const store = readJson('data.json', null) || { seq: 0, settings: null, meta: {}, collections: {}, tombstones: [] };
 COLLECTIONS.forEach(c => { store.collections[c] = store.collections[c] || {}; });
 let users = readJson('users.json', []);
@@ -120,31 +120,57 @@ function deleteRecord(c, id) {
 /* ---------------------------------------------------------------- roles */
 // Server-side permissions. The panel hides what a role can't use; this enforces it.
 const ALL = new Set(COLLECTIONS);
+// Keep this table the same as js/roles.js.
+const LEAD = { read: ALL, write: ALL, settings: true, money: true, qbo: true, approve: true };
 const ROLES = {
-  owner: { label: 'Owner', read: ALL, write: ALL, settings: true, money: true, users: true, qbo: true },
-  office: { label: 'Office / admin', read: ALL, write: ALL, settings: true, money: true, users: false, qbo: true },
-  estimator: { label: 'Estimator', read: new Set(['customers', 'leads', 'prospects', 'estimates', 'jobs', 'logs', 'staff', 'equipment', 'docs', 'invoices']), write: new Set(['customers', 'leads', 'prospects', 'estimates', 'jobs', 'logs']), money: false },
-  foreman: { label: 'Foreman', read: new Set(['customers', 'jobs', 'logs', 'time', 'staff', 'equipment', 'estimates']), write: new Set(['logs', 'time', 'equipment']), money: false },
-  crew: { label: 'Crew', read: new Set(['jobs', 'time', 'staff']), write: new Set(['time']), money: false },
+  owner: { label: 'Owner', ...LEAD, users: true },
+  manager: { label: 'General manager', ...LEAD, users: false },
+  office: { label: 'Office / admin', ...LEAD, users: false },
+  estimator: { label: 'Estimator', read: new Set(['customers', 'leads', 'prospects', 'estimates', 'jobs', 'logs', 'staff', 'equipment', 'docs', 'invoices', 'campaigns', 'timeoff']), write: new Set(['customers', 'leads', 'prospects', 'estimates', 'jobs', 'logs', 'campaigns', 'timeoff']), money: false },
+  foreman: { label: 'Foreman', read: new Set(['customers', 'jobs', 'logs', 'time', 'staff', 'equipment', 'estimates', 'timeoff', 'incidents', 'tracks']), write: new Set(['logs', 'time', 'equipment', 'timeoff', 'incidents']), money: false },
+  crew: { label: 'Crew', read: new Set(['jobs', 'time', 'staff', 'timeoff', 'tracks']), write: new Set(['time', 'timeoff']), money: false },
 };
-// Fields some roles should never receive.
+const isField = user => user.role === 'foreman' || user.role === 'crew';
+const mine = (rec, user) => !!user.staffId && rec.staffId === user.staffId;
+// Fields some roles never receive. When such a role saves the record, the stored values are kept (see PUT).
+const PRIVATE = { staff: ['rate', 'qboEmployeeId', 'notes', 'reviewOn', 'timeOffDays', 'paperwork', 'shareLocation', 'shareSince'], incidents: ['cost'] };
 function redact(c, rec, user) {
-  const role = ROLES[user.role];
-  if (role.money) return rec;
-  let r = rec;
-  if (c === 'staff') { r = { ...r }; delete r.rate; delete r.qboEmployeeId; }
-  if (c === 'jobs' && user.role === 'crew') { r = { ...r }; delete r.value; delete r.budget; }
-  if (c === 'estimates' && user.role === 'foreman') { r = { id: r.id, number: r.number, title: r.title, customerId: r.customerId, address: r.address, status: r.status, _seq: r._seq }; }
+  if (ROLES[user.role].money) return rec;
+  const r = { ...rec };
+  if (c === 'staff' && rec.id === user.staffId) { ['rate', 'qboEmployeeId', 'notes', 'reviewOn', 'paperwork'].forEach(k => delete r[k]); return r; }
+  (PRIVATE[c] || []).forEach(k => delete r[k]);
+  if (c === 'staff' && user.role !== 'foreman') delete r.emergency;
+  if (c === 'timeoff' && !mine(rec, user)) { r.type = 'Off'; delete r.notes; }
+  if (c === 'jobs' && isField(user)) {
+    ['value', 'finalCost', 'retainageHeld', 'retainagePct', 'retainage'].forEach(k => delete r[k]);
+    if (r.budget) { r.budget = { ...r.budget, cost: {} }; delete r.budget.total; delete r.budget.price; } // crews keep the quantities
+    r.changes = (r.changes || []).map(({ amount, cost, ...x }) => x);
+  }
+  if (c === 'estimates' && user.role === 'foreman') return { id: r.id, number: r.number, title: r.title, customerId: r.customerId, address: r.address, status: r.status, _seq: r._seq };
   return r;
 }
+const FIELD_SETTINGS = ['company', 'lat', 'lon', 'asphaltMinF', 'concreteMinF', 'rainMaxPct', 'mo811Days', 'stripeWaitDays', 'warrantyMonths', 'otHours', 'workSaturday', 'geofenceM', 'trackDays', 'estimators'];
+function settingsFor(user) {
+  const s = store.settings;
+  if (!s || ROLES[user.role].money) return s;
+  const { goals, cashOnHand, cashAsOf, ...rest } = s;
+  if (!isField(user)) return rest; // estimators price work, so they need the cost book
+  return { ...Object.fromEntries(FIELD_SETTINGS.filter(k => s[k] !== undefined).map(k => [k, s[k]])), crews: (s.crews || []).map(({ avgRate, equipDayCost, ...c }) => c) };
+}
 function visible(c, rec, user) {
-  if (c === 'time' && user.role === 'crew') return rec.staffId && rec.staffId === user.staffId;
+  if (c === 'time' && user.role === 'crew') return mine(rec, user);
+  if (c === 'timeoff' && user.role === 'crew') return mine(rec, user);
+  if (c === 'timeoff' && !ROLES[user.role].approve) return mine(rec, user) || rec.status === 'Approved';
+  if (c === 'tracks' && !ROLES[user.role].approve) return mine(rec, user);
   return true;
 }
-const canRead = (user, c) => ROLES[user.role]?.read.has(c);
+const canRead = (user, c) => !!ROLES[user.role]?.read.has(c);
 const canWrite = (user, c, rec) => {
-  if (!ROLES[user.role]?.write.has(c)) return false;
-  if (c === 'time' && user.role === 'crew') return rec && rec.staffId === user.staffId && rec.status !== 'approved';
+  const role = ROLES[user.role];
+  if (!role?.write.has(c) || c === 'tracks') return false; // locations only come in through /api/ping
+  if (role.approve) return true;
+  if (c === 'time') return rec.status !== 'approved' && (user.role !== 'crew' || mine(rec, user));
+  if (c === 'timeoff') return mine(rec, user) && rec.status === 'Requested'; // the office decides
   return true;
 };
 
@@ -157,7 +183,7 @@ const checkPassword = (pw, u) => {
 };
 const tokenHash = t => crypto.createHash('sha256').update(t).digest('hex');
 const publicUser = u => u && ({ id: u.id, name: u.name, email: u.email, role: u.role, roleLabel: ROLES[u.role]?.label, staffId: u.staffId || '', active: u.active !== false, perms: perms(u) });
-const perms = u => { const r = ROLES[u.role]; return { read: [...r.read], write: [...r.write], settings: !!r.settings, money: !!r.money, users: !!r.users, qbo: !!r.qbo }; };
+const perms = u => { const r = ROLES[u.role]; return { read: [...r.read], write: [...r.write], settings: !!r.settings, money: !!r.money, users: !!r.users, qbo: !!r.qbo, approve: !!r.approve }; };
 
 function getCookie(req, name) {
   const m = (req.headers.cookie || '').match(new RegExp('(?:^|;\\s*)' + name + '=([^;]+)'));
@@ -453,7 +479,7 @@ async function api(req, res, url) {
   }
 
   if (p === '/api/data' && m === 'GET') {
-    const out = { seq: store.seq, settings: store.settings, meta: store.meta };
+    const out = { seq: store.seq, settings: settingsFor(user), meta: store.meta };
     for (const c of COLLECTIONS) out[c] = canRead(user, c) ? Object.values(store.collections[c]).filter(r => visible(c, r, user)).map(r => redact(c, r, user)) : [];
     return json(res, 200, out);
   }
@@ -465,7 +491,7 @@ async function api(req, res, url) {
       for (const r of Object.values(store.collections[c])) if (r._seq > since && visible(c, r, user)) changes.push({ c, rec: redact(c, r, user) });
     }
     const deleted = store.tombstones.filter(t => t._seq > since && canRead(user, t.c)).map(t => ({ c: t.c, id: t.id }));
-    return json(res, 200, { seq: store.seq, changes, deleted, settings: store.meta.settingsSeq > since ? store.settings : undefined });
+    return json(res, 200, { seq: store.seq, changes, deleted, settings: store.meta.settingsSeq > since ? settingsFor(user) : undefined });
   }
   let mm;
   if ((mm = p.match(/^\/api\/rec\/([a-z]+)\/([\w-]+)$/))) {
@@ -476,10 +502,12 @@ async function api(req, res, url) {
       if (!rec || rec.id !== id) return fail(res, 400, 'Bad record.');
       const prev = store.collections[c][id];
       if (!canWrite(user, c, rec) || (prev && !canWrite(user, c, prev))) return fail(res, 403, 'You don’t have access to change this.');
-      const keep = {};
-      // Fields only the server sets, or that this role can't see: keep the stored values.
-      if (prev) { ['qbo'].forEach(k => { if (prev[k] !== undefined) keep[k] = prev[k]; }); if (!role.money && c === 'staff') { keep.rate = prev.rate; keep.qboEmployeeId = prev.qboEmployeeId; } if (user.role === 'crew' && c === 'jobs') return fail(res, 403, 'Read only.'); }
-      if (c === 'time' && rec.status === 'approved' && !(prev && prev.status === 'approved') && !['owner', 'office'].includes(user.role)) return fail(res, 403, 'Only the office can approve time.');
+      // Fields only the server sets, or that this role can't see: keep the stored values, whatever was sent.
+      const keep = {}, hold = k => { keep[k] = prev ? prev[k] : undefined; };
+      if (prev && prev.qbo !== undefined) hold('qbo');
+      if (!role.money) (PRIVATE[c] || []).forEach(hold);
+      if (c === 'staff') ['shareLocation', 'shareSince'].forEach(hold); // only the person can turn sharing on
+      if (c === 'jobs' && isField(user)) return fail(res, 403, 'Read only.');
       // A daily report moves its job forward even for foremen who can't edit jobs:
       // % complete, "this phase is finished", and extra work → a pending change order. (Same rules as jobflow.applyLog.)
       if (c === 'logs' && store.collections.jobs[rec.jobId]) {
@@ -504,6 +532,26 @@ async function api(req, res, url) {
       if (prev) deleteRecord(c, id);
       return json(res, 200, { ok: true, seq: store.seq });
     }
+  }
+  // Location sharing: each person turns it on or off for themselves.
+  if (p === '/api/sharing' && m === 'POST') {
+    const b = await body(req), me = store.collections.staff[user.staffId];
+    if (!me) return fail(res, 400, 'Your login isn’t linked to an employee yet. Ask the owner to link it.');
+    const rec = putRecord('staff', { ...me, shareLocation: !!b.on, shareSince: b.on ? new Date().toISOString() : '' }, user);
+    return json(res, 200, { on: rec.shareLocation, since: rec.shareSince });
+  }
+  // Positions are kept only for the sender's own open time entry, with sharing on, and never on a break.
+  if (p === '/api/ping' && m === 'POST') {
+    const b = await body(req), t = store.collections.time[b.id], me = store.collections.staff[user.staffId];
+    if (!me || !t || t.staffId !== user.staffId || t.end || t.breakStart || !me.shareLocation) return fail(res, 409, 'Not recording: clocked out, on a break, or sharing is off.');
+    const from = Math.max(Date.parse(t.start) || 0, Date.parse(me.shareSince) || 0) - 60e3, now = Date.now() + 60e3, n = (v, lim) => typeof v === 'number' && Math.abs(v) <= lim;
+    const pts = (Array.isArray(b.pts) ? b.pts : []).slice(0, 60).filter(x => x && n(x.lat, 90) && n(x.lng, 180) && Date.parse(x.at) >= from && Date.parse(x.at) <= now)
+      .map(x => ({ lat: x.lat, lng: x.lng, acc: Math.round(Number(x.acc) || 0), at: new Date(x.at).toISOString() }));
+    if (pts.length) {
+      const old = store.collections.tracks[t.id];
+      putRecord('tracks', { id: t.id, staffId: t.staffId, jobId: t.jobId, date: t.date, pts: [...((old && old.pts) || []), ...pts].slice(-1500) }, user);
+    }
+    return json(res, 200, { ok: true, kept: pts.length });
   }
   if (p === '/api/settings' && m === 'PUT') {
     if (!role.settings) return fail(res, 403, 'Only the owner or office can change settings.');
@@ -636,6 +684,14 @@ function importData(d, user) {
   for (const c of COLLECTIONS) if (Array.isArray(d[c])) for (const r of d[c]) if (r && r.id) putRecord(c, r, user);
   persist();
 }
+
+// Location points are deleted after settings.trackDays (90 unless changed).
+function purgeTracks() {
+  const days = Math.min(365, Math.max(1, Number(store.settings && store.settings.trackDays) || 90)), before = new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
+  Object.values(store.collections.tracks).forEach(x => { if (!x.date || x.date < before) deleteRecord('tracks', x.id); });
+}
+purgeTracks();
+setInterval(purgeTracks, 6 * 36e5).unref();
 
 /* ---------------------------------------------------------------- server */
 const server = http.createServer(async (req, res) => {

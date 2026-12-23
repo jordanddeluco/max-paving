@@ -45,6 +45,11 @@ export const P_STATUSES = ['Not contacted', 'Contacted', 'Interested', 'Not inte
 export const P_COLOR = { 'Not contacted': '#8a8a85', Contacted: '#2563c9', Interested: '#e5a800', 'Not interested': '#c4351f', Converted: '#1f8a4c' };
 export const P_SOURCES = ['Drive-by', 'Google Maps', 'Referral', 'Bid list / plan room', 'Networking event', 'Past relationship', 'Other'];
 export const P_METHODS = ['Phone call', 'Voicemail', 'Email', 'In person', 'Mailer / door hanger', 'LinkedIn', 'Other'];
+export const LOST_REASONS = ['Price', 'Went with someone else', 'Timing', 'No response', 'Budget cut', 'Outside our work', 'Other'];
+export const CAMPAIGN_CHANNELS = ['Google / website', 'Mailer', 'Yard signs', 'Truck lettering', 'Facebook', 'Networking / chamber', 'Referral program', 'Bid lists', 'Other'];
+export const OVERHEAD_CATS = ['Office pay', 'Rent & utilities', 'Insurance', 'Fuel', 'Repairs & maintenance', 'Vehicles', 'Tools & supplies', 'Marketing', 'Software & phones', 'Professional fees', 'Other'];
+export const TIMEOFF_TYPES = ['Vacation', 'Sick', 'Personal', 'Unpaid', 'Jury / military'];
+export const SAFETY_KINDS = ['Toolbox talk', 'Near miss', 'Injury', 'Property damage', 'Site inspection', 'Equipment check'];
 export const CERTS = ['OSHA 10', 'OSHA 30', 'CDL Class A', 'CDL Class B', 'DOT medical card', 'First aid / CPR', 'Flagger', 'Forklift', 'ACI concrete field tech', 'Other'];
 
 export const TONE = {
@@ -55,10 +60,17 @@ export const TONE = {
   Available: 'green', 'In use': 'blue', 'Down for repair': 'red', 'Service due': 'yellow',
   Active: 'green', Inactive: 'gray', Current: 'green', Expiring: 'yellow', Expired: 'red',
   Go: 'green', Watch: 'yellow', No: 'red',
+  Requested: 'yellow', Approved: 'green', Planned: 'blue', Denied: 'gray', Running: 'green', Finished: 'gray', Due: 'yellow', 'Past due': 'red', 'On site': 'green', 'Off site': 'yellow', 'On break': 'yellow', Located: 'blue', 'Coming up': 'blue', 'Not sharing': 'gray',
+  'Toolbox talk': 'blue', 'Near miss': 'yellow', Injury: 'red', 'Property damage': 'red', 'Site inspection': 'gray', 'Equipment check': 'gray',
   open: 'yellow', submitted: 'blue', approved: 'green', Synced: 'green', 'Not synced': 'gray',
 };
 export const badge = (s, label) => s ? `<span class="badge badge--${TONE[s] || 'gray'}">${esc(label || s)}</span>` : '';
 export const pstat = s => `<span class="pstat" style="--c:${P_COLOR[s] || '#8a8a85'}">${esc(s)}</span>`;
+/** Short money for tiles and chart axes: $84.5k, $1.24M */
+export const kmoney = n => { const v = num(n), a = Math.abs(v), m = v < 0 ? '-' : ''; return a >= 1e6 ? `${m}$${fix(a / 1e6, a >= 1e7 ? 1 : 2)}M` : a >= 1e4 ? `${m}$${fix(a / 1e3, a >= 1e5 ? 0 : 1)}k` : money(v); };
+export const monthKey = s => String(s || '').slice(0, 7);
+export const monthLabel = (k, long) => parse(k + '-01').toLocaleDateString('en-US', long ? { month: 'long', year: 'numeric' } : { month: 'short' });
+export const telHref = s => 'tel:' + String(s || '').replace(/[^\d+]/g, '');
 export const initials = name => String(name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 
 const ICONS = {
@@ -94,6 +106,20 @@ const ICONS = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  trend: '<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  megaphone: '<path d="m3 11 15-6v14L3 13z"/><path d="M7 14.5V19a1.5 1.5 0 0 0 3 0v-3.3M21 10v4"/>',
+  repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
+  wallet: '<path d="M20 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5"/><path d="M17 14h.01"/>',
+  receipt: '<path d="M5 2v20l2.5-1.5L10 22l2-1.5L14 22l2.5-1.5L19 22V2l-2.5 1.5L14 2l-2 1.5L10 2 7.5 3.5z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+  alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  pin: '<path d="M20 10c0 6.5-8 12-8 12s-8-5.5-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
+  phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.6a2 2 0 0 1-.5 2.1L8 9.7a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.8.3 1.7.6 2.6.7a2 2 0 0 1 1.7 2z"/>',
+  mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
+  chev: '<path d="m9 6 6 6-6 6"/>',
+  camera: '<path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><circle cx="12" cy="13" r="4"/>',
   qb: '<circle cx="12" cy="12" r="10"/><path d="M8.5 8v8h-1a3 3 0 0 1 0-6H9M15.5 16V8h1a3 3 0 0 1 0 6H15"/>',
 };
 export const icon = (n, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;

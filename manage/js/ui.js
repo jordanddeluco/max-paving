@@ -25,7 +25,7 @@ export function confirmTwice(btn, label = 'Click again to confirm') {
   return false;
 }
 
-/* ---------------------------------------------------------------- page chrome (matches the website's dark page hero) */
+/* ---------------------------------------------------------------- page chrome */
 export const btn = (label, a, { kind = 'yellow', size = '', ic = '', attrs = '' } = {}) =>
   `<button type="button" class="btn btn--${kind}${size ? ' btn--' + size : ''}" data-act="${a}" ${attrs}>${ic ? icon(ic) : ''}<span>${label}</span></button>`;
 export const linkBtn = (label, href, { kind = 'yellow', size = '', ic = '' } = {}) =>
@@ -36,8 +36,8 @@ export function hero({ eyebrow = '', title, sub = '', actions = '', back = '', m
     <div class="phero__inner">
       <div class="phero__text">
         ${back ? `<a class="phero__back" href="${back}">${icon('back')}<span>Back</span></a>` : ''}
-        ${eyebrow ? `<span class="eyebrow">${eyebrow}</span>` : ''}
         <h1>${title}</h1>
+        ${eyebrow ? `<div class="phero__tag">${eyebrow}</div>` : ''}
         ${sub ? `<p>${sub}</p>` : ''}
         ${meta ? `<div class="phero__meta">${meta}</div>` : ''}
       </div>
@@ -46,7 +46,7 @@ export function hero({ eyebrow = '', title, sub = '', actions = '', back = '', m
   </header>`;
 }
 export function tabs(items, active, base) {
-  return `<nav class="tabs" aria-label="Sections">${items.filter(Boolean).map(([k, l, n]) => `<a class="tabs__link${k === active ? ' is-active' : ''}" href="#${base}/${k}"${k === active ? ' aria-current="page"' : ''}>${l}${n ? `<em>${n}</em>` : ''}</a>`).join('')}</nav>`;
+  return `<nav class="tabs" aria-label="On this page">${items.filter(Boolean).map(([k, l, n]) => `<a class="tabs__link${k === active ? ' is-active' : ''}" href="#${base}/${k}"${k === active ? ' aria-current="page"' : ''}>${l}${n ? `<em>${n}</em>` : ''}</a>`).join('')}</nav>`;
 }
 export const card = (title, body, { eyebrow = '', right = '', cls = '' } = {}) =>
   `<section class="card ${cls}">${title || right ? `<div class="card__head"><div>${eyebrow ? `<span class="eyebrow eyebrow--sm">${eyebrow}</span>` : ''}${title ? `<h2>${title}</h2>` : ''}</div>${right}</div>` : ''}${body}</section>`;

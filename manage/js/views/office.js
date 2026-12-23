@@ -3,18 +3,17 @@ import { esc, num, money, fix, today, fmtDate, daysUntil, inWords, badge, uid } 
 import { db, put, del, find, can } from '../store.js';
 import { act, onSubmit, hero, tabs, btn, table, f, formDrawer, closeDrawer, collect, validate, toast, confirmTwice, custName, crewName, crewDot, ui, chips, filter } from '../ui.js';
 import { eqStatus, expStatus, warrantyOf, warrantyStatus } from '../derive.js';
+import { FIELD } from '../roles.js';
 
-const TABS = () => [['equipment', 'Equipment', db.equipment.filter(q => eqStatus(q) !== q.status || q.status === 'Down for repair').length || ''], ['compliance', 'Compliance', db.docs.filter(d => expStatus(d.expires) !== 'Current').length || ''], ['warranties', 'Warranties']];
 export default {
   title: 'Equipment & docs',
-  roles: ['owner', 'office', 'estimator', 'foreman'],
-  badge: () => db.docs.filter(d => expStatus(d.expires) === 'Expired').length + db.equipment.filter(q => q.status === 'Down for repair').length,
+  roles: FIELD,
   render(r) {
     const tab = r.parts[0] || 'equipment';
     return ({ equipment, compliance, warranties }[tab] || equipment)();
   },
 };
-const page = (tab, h, body) => h + tabs(TABS(), tab, 'office') + `<div class="page">${body}</div>`;
+const page = (tab, h, body) => h + `<div class="page">${body}</div>`;
 
 /* ---------------------------------------------------------------- equipment */
 const EQ_FIELDS = () => [
@@ -31,7 +30,7 @@ function equipment() {
   const all = db.equipment.slice().sort((a, b) => String(a.unit).localeCompare(String(b.unit), undefined, { numeric: true }));
   const states = ['All', 'Available', 'In use', 'Service due', 'Down for repair'];
   const rows = st.s === 'All' ? all : all.filter(q => eqStatus(q) === st.s);
-  return page('equipment', hero({ eyebrow: 'Office', title: 'Equipment', sub: 'Pavers, rollers, trucks and machines — hour meters, service dates and what’s down.', actions: can.write('equipment') ? btn('Add equipment', 'eq-new', { ic: 'plus' }) : '' }),
+  return page('equipment', hero({ title: 'Equipment', sub: 'Pavers, rollers, trucks and machines — hour meters, service dates and what’s down.', actions: can.write('equipment') ? btn('Add equipment', 'eq-new', { ic: 'plus' }) : '' }),
     `<div class="toolbar">${chips('equipment', states, st.s, Object.fromEntries(states.map(s => [s, s === 'All' ? all.length : all.filter(q => eqStatus(q) === s).length])))}</div>` + table([
       { l: 'Unit', v: q => `<strong>${esc(q.unit || '')}</strong>` }, { l: 'Name', v: q => esc(q.name) }, { l: 'Type', v: q => esc(q.type || '') },
       { l: 'With', v: q => q.crewId ? `${crewDot(q.crewId)} ${esc(crewName(q.crewId))}` : '<span class="muted">Yard</span>' },
@@ -56,7 +55,7 @@ const DOC_FIELDS = () => [
 ];
 function compliance() {
   const rows = db.docs.slice().sort((a, b) => (a.expires || '9999').localeCompare(b.expires || '9999'));
-  return page('compliance', hero({ eyebrow: 'Office', title: 'Compliance', sub: 'Insurance certificates, licenses, bonds and vendor registrations that municipal and GC work requires. You’re warned 60 days before anything expires.', actions: can.write('docs') ? btn('Add document', 'doc-new', { ic: 'plus' }) : '' }),
+  return page('compliance', hero({ title: 'Company documents', sub: 'Insurance certificates, licenses, bonds and vendor registrations that municipal and GC work requires. You’re warned 60 days before anything expires.', actions: can.write('docs') ? btn('Add document', 'doc-new', { ic: 'plus' }) : '' }),
     table([
       { l: 'Document', v: d => `<strong>${esc(d.name)}</strong><small class="muted block">${esc(d.issuer || '')}${d.number ? ' · #' + esc(d.number) : ''}</small>` },
       { l: 'Kind', v: d => esc(d.kind || '') },
@@ -77,7 +76,7 @@ function warranties() {
   const all = db.jobs.filter(j => warrantyOf(j)).sort((a, b) => warrantyOf(a).localeCompare(warrantyOf(b)));
   const states = ['All', 'Active', 'Expiring', 'Expired'];
   const rows = st.s === 'All' ? all : all.filter(j => warrantyStatus(j) === st.s);
-  return page('warranties', hero({ eyebrow: 'Office', title: 'Warranties', sub: `Every completed job carries a ${db.settings.warrantyMonths}-month written warranty on labor and workmanship. Walk the work with the customer before it ends.` }),
+  return page('warranties', hero({ title: 'Warranties', sub: `Every completed job carries a ${db.settings.warrantyMonths}-month written warranty on labor and workmanship. Walk the work with the customer before it ends.` }),
     `<div class="toolbar">${chips('warranties', states, st.s, Object.fromEntries(states.map(s => [s, s === 'All' ? all.length : all.filter(j => warrantyStatus(j) === s).length])))}</div>` + table([
       { l: 'Job', v: j => `<strong>${esc(j.number)} · ${esc(j.name)}</strong>` }, { l: 'Customer', v: j => esc(custName(j.customerId)) },
       { l: 'Completed', v: j => fmtDate(j.completed) }, { l: 'Warranty ends', v: j => `${fmtDate(warrantyOf(j))} <small class="muted">(${inWords(daysUntil(warrantyOf(j)))})</small>` },

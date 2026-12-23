@@ -149,6 +149,8 @@ export function defaultSettings() {
     lat: 39.0102, lon: -94.2902,
     warrantyMonths: 12, termsDays: 30, proposalValidDays: 30, otHours: 40, followUpDays: 7,
     qboItems: {},
+    goals: { revenue: '', marginPct: 20, netPct: 7, closePct: 30, dso: 45, tonsPerHour: '' },
+    cashOnHand: '', cashAsOf: '', geofenceM: 200, trackDays: 90,
     sampleRates: true,
   };
 }

@@ -6,24 +6,38 @@ import { uid, num, today, addDays, monday } from './core.js';
 import { defaultSettings, sampleData, sampleProspects } from './seed.js';
 import { budgetFrom, priceEstimate } from './calc.js';
 import { ensurePhases, syncSummary } from './jobflow.js';
+import { sampleHistory, SAMPLE_VERSION } from './seed-history.js';
+import { ROLES } from './roles.js';
 
-export const COLLECTIONS = ['customers', 'leads', 'prospects', 'estimates', 'jobs', 'logs', 'time', 'invoices', 'staff', 'equipment', 'docs'];
+export const COLLECTIONS = ['customers', 'leads', 'prospects', 'estimates', 'jobs', 'logs', 'time', 'invoices', 'staff', 'equipment', 'docs', 'bills', 'campaigns', 'timeoff', 'incidents', 'tracks'];
 const KEY = 'maxpaving.manage.v2', OLD_KEY = 'maxpaving.manage.v1';
 
 export const S = { mode: 'local', user: null, seq: 0, status: 'ok', qbo: null, listeners: new Set() };
 export let db = null;
 
+// "View as": in local mode the owner can preview the panel the way another role sees it.
+const VIEW_KEY = 'maxpaving.viewas';
+let viewAs = (() => { try { return sessionStorage.getItem(VIEW_KEY) || 'owner'; } catch (e) { return 'owner'; } })();
+export const viewingAs = () => S.mode === 'local' ? viewAs : '';
+export function setViewAs(r) { viewAs = ROLES[r] ? r : 'owner'; try { sessionStorage.setItem(VIEW_KEY, viewAs); } catch (e) { /* private window */ } emit('role'); }
+const perms = () => S.mode === 'local' ? ROLES[viewAs] : (S.user && S.user.perms) || { read: [], write: [] };
+
 export const can = {
-  read: c => S.mode === 'local' || (S.user && S.user.perms.read.includes(c)),
-  write: c => S.mode === 'local' || (S.user && S.user.perms.write.includes(c)),
-  settings: () => S.mode === 'local' || !!(S.user && S.user.perms.settings),
-  money: () => S.mode === 'local' || !!(S.user && S.user.perms.money),
-  users: () => S.mode === 'server' && !!(S.user && S.user.perms.users),
-  qbo: () => S.mode === 'server' && !!(S.user && S.user.perms.qbo),
-  approve: () => S.mode === 'local' || ['owner', 'office'].includes(S.user && S.user.role),
+  read: c => perms().read.includes(c),
+  write: c => perms().write.includes(c),
+  settings: () => !!perms().settings,
+  money: () => !!perms().money,
+  users: () => S.mode === 'server' && !!perms().users,
+  qbo: () => S.mode === 'server' && !!perms().qbo,
+  approve: () => !!perms().approve,
 };
-export const role = () => S.mode === 'local' ? 'owner' : S.user.role;
-export const myStaffId = () => S.mode === 'local' ? '' : S.user.staffId;
+export const role = () => S.mode === 'local' ? viewAs : S.user.role;
+export const myStaffId = () => {
+  if (S.mode === 'server') return S.user.staffId;
+  if (!['foreman', 'crew'].includes(viewAs)) return '';
+  const crewed = db.staff.filter(p => p.crewId && p.active !== 'Inactive'); // preview: stand in for someone on a crew
+  return ((viewAs === 'foreman' ? crewed.find(p => /foreman/i.test(p.title || '')) : crewed.find(p => !/foreman/i.test(p.title || ''))) || crewed[0] || {}).id || '';
+};
 
 /* ---------------------------------------------------------------- shape + migration */
 function normalize(o) {
@@ -31,7 +45,7 @@ function normalize(o) {
   COLLECTIONS.forEach(c => { if (!Array.isArray(o[c])) o[c] = []; });
   const def = defaultSettings();
   const s = o.settings || {};
-  o.settings = { ...def, ...s, company: { ...def.company, ...(s.company || {}) } };
+  o.settings = { ...def, ...s, company: { ...def.company, ...(s.company || {}) }, goals: { ...def.goals, ...(s.goals || {}) } };
   // v1 stored crews as names and had no cost book / assemblies.
   if (!Array.isArray(o.settings.crews) || typeof o.settings.crews[0] === 'string') o.settings.crews = def.crews;
   if (!Array.isArray(o.settings.costBook)) o.settings.costBook = def.costBook;
@@ -67,7 +81,11 @@ function fromV1(v1) {
   return o;
 }
 export function seedDb() {
-  const o = normalize({ settings: defaultSettings(), meta: { sample: true, created: today() }, ...sampleData() });
+  const data = sampleData(), more = sampleHistory(data);
+  Object.keys(more).forEach(c => { data[c] = [...(data[c] || []), ...more[c]]; });
+  const settings = defaultSettings();
+  Object.assign(settings.goals, { revenue: 1400000 }); settings.cashOnHand = 148000; settings.cashAsOf = today();
+  const o = normalize({ settings, meta: { sample: true, created: today(), v: SAMPLE_VERSION, touched: false }, ...data });
   finishJobs(o);
   return o;
 }
@@ -81,10 +99,23 @@ function finishJobs(o) {
 }
 
 /* ---------------------------------------------------------------- local mode */
+// Older versions didn't record edits, so for them: any record that isn't sample data counts as an edit.
+const wasEdited = o => o.meta.touched !== undefined ? !!o.meta.touched : COLLECTIONS.some(c => o[c].some(r => !r.sample && !(c === 'staff' && /^s[1-5]$/.test(r.id))));
 function loadLocal() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) { const o = normalize(JSON.parse(raw)); o.jobs.forEach(j => { delete j._migrated; }); return o; }
+    if (raw) {
+      const o = normalize(JSON.parse(raw)); o.jobs.forEach(j => { delete j._migrated; });
+      // Sample data is dated around "today". Untouched sample data is refreshed so the demo never goes stale;
+      // anything that has been edited is left alone.
+      const fresh = o.meta.sample && o.meta.v === SAMPLE_VERSION && o.meta.created === today();
+      if (o.meta.sample && !fresh && !wasEdited(o)) {
+        if (o.meta.v !== SAMPLE_VERSION) localStorage.setItem(`${KEY}.before-${today()}`, raw);
+        return seedDb();
+      }
+      S.oldSample = !!o.meta.sample && !fresh;
+      return o;
+    }
     const old = localStorage.getItem(OLD_KEY);
     if (old) { const o = fromV1(JSON.parse(old)); finishJobs(o); return o; }
   } catch (e) { /* storage blocked or corrupt: start fresh */ }
@@ -180,21 +211,27 @@ function setStatus(s) { if (S.status !== s) { S.status = s; emit('status'); } }
 export function find(c, id) { return id ? db[c].find(r => r.id === id) : undefined; }
 export function put(c, rec) {
   if (!rec.id) rec.id = uid();
+  if (c === 'leads') stampLead(rec);
   upsertLocal(c, rec);
-  if (S.mode === 'local') { saveLocal(); return Promise.resolve(rec); }
+  if (S.mode === 'local') { if (c !== 'tracks') db.meta.touched = true; saveLocal(); return Promise.resolve(rec); }
   pending++; setStatus('saving');
   return api(`rec/${c}/${encodeURIComponent(rec.id)}`, { method: 'PUT', body: { rec } })
     .then(r => { upsertLocal(c, r.rec); return r.rec; }) // S.seq only moves on pull, so teammates' changes are never skipped
     .catch(e => { emit('error', e.message); setStatus('offline'); throw e; })
     .finally(() => { pending--; if (!pending && S.status === 'saving') setStatus('ok'); });
 }
+/** Remember when a lead was first called and when it was won or lost; the sales numbers use both. */
+function stampLead(l) {
+  if (!l.contactedOn && !['New', 'Lost'].includes(l.status)) l.contactedOn = today();
+  if (['Won', 'Lost'].includes(l.status)) l.closedOn = l.closedOn || today(); else delete l.closedOn;
+}
 export function del(c, id) {
   db[c] = db[c].filter(r => r.id !== id);
-  if (S.mode === 'local') { saveLocal(); return Promise.resolve(); }
+  if (S.mode === 'local') { db.meta.touched = true; saveLocal(); return Promise.resolve(); }
   return api(`rec/${c}/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(e => { emit('error', e.message); throw e; });
 }
 export function saveSettings() {
-  if (S.mode === 'local') { saveLocal(); return Promise.resolve(); }
+  if (S.mode === 'local') { db.meta.touched = true; saveLocal(); return Promise.resolve(); }
   return api('settings', { method: 'PUT', body: { settings: db.settings } }).catch(e => { emit('error', e.message); throw e; });
 }
 export function saveMeta(meta) {
@@ -215,7 +252,10 @@ export async function clearSample() {
   for (const [c, id] of gone) await del(c, id);
   await saveMeta({ sample: false });
 }
-export function resetLocal() { db = seedDb(); saveLocal(); }
+export function resetLocal() {
+  try { const raw = localStorage.getItem(KEY); if (raw) localStorage.setItem(`${KEY}.before-${today()}`, raw); } catch (e) { /* no room for a backup copy */ }
+  db = seedDb(); S.oldSample = false; saveLocal();
+}
 export function exportData() { return JSON.stringify(db, null, 2); }
 export async function importData(obj) {
   if (!obj || !obj.settings || !Array.isArray(obj.jobs)) throw new Error('That file isn’t a Max Paving Manage backup.');

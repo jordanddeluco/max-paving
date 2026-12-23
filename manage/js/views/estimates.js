@@ -2,6 +2,7 @@
    1 Takeoff (named areas measured on the aerial) → 2 Pricing (lines linked to areas) → 3 Review (checklist, sanity checks,
    margin guardrail, revisions) → 4 Proposal (scope narrative, exclusions, terms, preview). Sending locks the prices;
    later edits become lettered revisions. */
+import { SALES } from '../roles.js';
 import { $, $$, esc, num, round, money, fix, pct, today, addDays, fmtDate, shortDate, daysUntil, icon, badge, uid, UNITS, CATS, COST_TYPES } from '../core.js';
 import { db, S, put, del, find, can, role, nextNumber, api, pull } from '../store.js';
 import { act, onSubmit, onInput, onChange, hero, tabs, card, btn, linkBtn, table, f, fieldHtml, formDrawer, openDrawer, closeDrawer, collect, toast, confirmTwice, custName, ui, qbBadge, chips, filter, printHtml, bar } from '../ui.js';
@@ -17,7 +18,7 @@ const ESRI = ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imager
 
 export default {
   title: 'Estimates',
-  roles: ['owner', 'office', 'estimator'],
+  roles: SALES,
   badge: () => db.estimates.filter(e => e.status === 'Accepted' && !db.jobs.some(j => j.estimateId === e.id)).length,
   render(r) {
     if (!r.parts[0]) return list();
@@ -35,7 +36,7 @@ function list() {
   const counts = Object.fromEntries(['All', ...STATUSES].map(s => [s, s === 'All' ? all.length : all.filter(e => e.status === s).length]));
   const sent = all.filter(e => e.status === 'Sent').reduce((t, e) => t + priceEstimate(e, db.settings).headline.price, 0);
   return hero({
-    eyebrow: 'Sell', title: 'Estimates',
+    title: 'Estimates',
     sub: `Measure the site, pick a job type, review, send. ${money(sent)} out with customers right now.`,
     actions: btn('New estimate', 'est-new', { ic: 'plus' }),
   }) + `<div class="page">
@@ -149,8 +150,8 @@ function workspace(id, step) {
   const job = db.jobs.find(j => j.estimateId === cur.id);
   const lead = cur.leadId && find('leads', cur.leadId);
   const next = cur.status === 'Draft' ? (rv.ready ? btn('Mark sent', 'est-sent', { ic: 'check' }) : linkBtn(`Review · ${rv.open} to do`, `#estimates/${cur.id}/review`, { ic: 'check' }))
-    : cur.status === 'Sent' ? btn('Customer accepted', 'est-accept', { ic: 'check' }) + btn('Revise', 'est-revise', { kind: 'outline' })
-    : cur.status === 'Accepted' && !job ? btn('Create job', 'est-job', { ic: 'hammer' }) : job ? linkBtn('Open job', `#jobs/${job.id}`, { kind: 'outline', ic: 'hammer' }) : '';
+    : cur.status === 'Sent' ? btn('Customer accepted', 'est-accept', { ic: 'check' }) + btn('Revise', 'est-revise', { kind: 'ghost' })
+    : cur.status === 'Accepted' && !job ? btn('Create job', 'est-job', { ic: 'hammer' }) : job ? linkBtn('Open job', `#jobs/${job.id}`, { kind: 'ghost', ic: 'hammer' }) : '';
   const steps = [['takeoff', `Takeoff${cur.areas.length ? ` · ${cur.areas.length}` : ''}`], ['pricing', `Pricing · ${money(p.headline.price)}`], ['review', rv.ready ? 'Review ✓' : `Review · ${rv.open}`], ['proposal', 'Proposal']];
   const body = { takeoff, pricing, review: reviewStep, proposal }[step] || pricing;
   const out = body(p, rv);
@@ -159,7 +160,7 @@ function workspace(id, step) {
       back: '#estimates', eyebrow: `${esc(cur.number)}${cur.rev && cur.rev !== 'A' ? ` · Rev ${esc(cur.rev)}` : ''} · ${badge(cur.status)} ${qbBadge(cur)}`,
       title: esc(cur.title || 'Untitled estimate'),
       meta: `<span>${icon('users')}${esc(custName(cur.customerId))}</span>${cur.address ? `<span>${icon('map')}${esc(cur.address)}</span>` : ''}${cur.estimator ? `<span>${icon('briefcase')}${esc(cur.estimator)}</span>` : ''}<span>${icon('calendar')}${fmtDate(cur.date)}</span>${cur.validUntil ? `<span>${icon('clock')}Valid until ${fmtDate(cur.validUntil)}</span>` : ''}${lead ? `<a href="#sales/leads?open=${lead.id}">${icon('inbox')}Lead</a>` : ''}`,
-      actions: btn('Proposal', 'est-print', { kind: 'outline', ic: 'print' }) + next,
+      actions: btn('Proposal', 'est-print', { kind: 'ghost', ic: 'print' }) + next,
     }) + tabs(steps, step, `estimates/${cur.id}`) + `<div class="page est">
       ${locked() ? `<p class="alert">${icon('check')} ${cur.status === 'Sent' ? `Sent ${cur.sentOn ? fmtDate(cur.sentOn) : ''} — prices are locked to what the customer saw. Use <b>Revise</b> to change anything.` : `This estimate is ${cur.status.toLowerCase()} and locked.`}</p>` : ''}
       ${out.html || out}

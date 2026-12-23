@@ -16,6 +16,7 @@ WRITE_REVIEW_URL = "https://www.google.com/search?q=MAX+Paving+Blue+Springs+MO#l
 REVIEW_COUNT = 5
 REVIEWS = [
     ("Paul Deluco", "Hired Max Paving a few years back to pave my driveway and pour a concrete pad for one of my buildings. I thought they did an incredible job — and what really proved it was how everything held up afterward. Both the driveway and the pad have lasted incredibly well through everything Missouri weather throws at them. No cracking, no settling, no surprises. That’s exactly why they’re the first call I made when I had more work come up. Gary and the crew did it right the first time. Highly recommend."),
+    ("Lynn", "Max Paving went above and beyond. I am amazed at the excellent job they did for BVAC. I highly recommend this paving company. Everyone was super nice and they found extra ways to save us money and stay in our budget."),
     ("Steve Howard", "I’ve been working with Gary and Max Paving for 8-9 years now and I would highly recommend their services. Gary is fantastic to work with, great with customers, and his crews do fantastic work."),
     ("Carol Foster", "Max Paving was a pleasure to work with from start to finish. Their pricing was fair and straightforward. They had excellent communication from start to finish and we always knew what was happening and when. What stood out most was their willingness to do whatever it took to make sure we were happy with the results. Highly recommend."),
 ]
@@ -99,24 +100,37 @@ TEAM = [  # (name, role, photo or None, bio, email)
 
 STEPS = [  # (title, short, detailed)
     ("Free Site Assessment", "We walk the property, measure it, and talk through what you actually need.",
-     "We schedule a free onsite walk-through to understand your project, review existing conditions and discuss what you want done. No commission-based salespeople: you talk directly with our estimators."),
+     "We schedule a free onsite walk-through to understand your project, review existing conditions, and discuss what you want done. No commission-based salespeople. You talk directly with our estimators."),
     ("Written Proposal", "Scope, materials, and the full price in writing. We look for problems before we price, not after.",
-     "Within a few business days you receive a written proposal covering scope, materials, methodology and the total price. We work out site conditions before we price. If something turns up nobody could have known, like soft ground under old pavement, we stop and talk it through with you before any change order."),
+     "Within a few business days you receive a written proposal covering scope, materials, methodology, and the total price. Easy to understand, easy to compare, no buried surprises. We work out the site conditions before we price. If something turns up that nobody could have known, like soft ground under old pavement that the planned work can’t fix, we stop and talk it through with you before any change order."),
     ("Scheduled Start", "Planned around weather and your operations. If the schedule moves, you hear it from us first.",
-     "Once you approve the proposal, we coordinate the start date around weather, your business operations and any other contractors. You know what’s happening and when."),
+     "Once you approve the proposal, we coordinate the start date around weather, your business operations, and any other contractors. You know what’s happening when."),
     ("The Build", "Excavation through finished surface, every phase by our own crews.",
      "Our in-house crews handle every phase, from excavation and base through forming, pouring or paving, and finishing. You see the same faces from start to finish."),
     ("Final Walkthrough", "We walk the finished work with you, and back it with a written guarantee.",
-     "Before we leave, we walk the finished work with you. Anything that doesn’t meet our standard gets addressed before sign-off, and the project leaves with a one-year warranty on labor and workmanship."),
+     "Before we leave, we walk the finished work with you. Anything that doesn’t meet our standard gets addressed before sign-off. Every Max Paving project then leaves with a one-year warranty on labor and workmanship. If a panel drops or a crack opens that shouldn’t have within that year, call us and we come back and fix it."),
 ]
 DIFFERENCE = [
     ("Estimators, Not Salespeople", "Most contractors send a commission salesperson to quote and a stranger to build. Here, Wendell or Daniel walks the site and writes the number themselves. The person who priced your job is the person who answers for it."),
-    ("Three Trades, One Contract", "Concrete, asphalt, and the excavation underneath both, all self-performed. We build the whole section, so nobody points at another trade later."),
-    ("The Base Is The Job", "Pavement fails from underneath. Because our own crews do the excavation and base, the part you’ll never see is built to the same standard as the part you will."),
-    ("Municipal-Grade Paperwork", "Fully licensed and insured, with the documentation cities require before a truck ever rolls, including the Cities of Leavenworth and Warrensburg. Your vendor paperwork is already on file."),
-    ("Reviews You Can Verify", "The reviews on this site come straight from our Google profile, not typed in by us. Read every one at the source."),
-    ("The Small Job Gets The Big Crew", "We started on residential driveways in 2014 and never dropped them. Your driveway gets the same crews, materials and compaction standard as a warehouse truck lane."),
-    ("In Writing, Or It Didn’t Happen", "Scope, materials, price and the workmanship guarantee all go on paper before work starts. Calls come back the same or next business day, before the job and after it."),
+    ("Three Trades, One Contract", "Concrete, asphalt, and the excavation underneath both, all self-performed. Many paving companies sub out the dirt work or don’t touch it at all. We build the whole section, so nobody points at another trade later."),
+    ("The Base Is The Job", "Pavement fails from underneath. Because our own crews do the excavation and base, the part you’ll never see gets built to the same standard as the part you will. Our proposals talk about subgrade before they talk about surface."),
+    ("Municipal-Grade Paperwork", "Fully licensed and insured, with the documentation cities require before a truck ever rolls. We work for municipalities that demand proof, including the Cities of Leavenworth and Warrensburg, so the vendor paperwork a property manager or GC needs is already on file and current."),
+    ("Reviews You Can Verify", "The reviews on this site come straight from our Google profile. Don’t take our word for anything: read every one at the source."),
+    ("The Small Job Gets The Big Crew", "We started on residential driveways in 2014 and never dropped them. Your driveway gets the same crews, the same materials, and the same compaction standard as a warehouse truck lane, because they’re the same people."),
+    ("In Writing, Or It Didn’t Happen", "The scope, the materials, the price, and the workmanship guarantee all go on paper before work starts. Calls come back the same or next business day, before the job starts and after it’s done. If something isn’t right, we make it right."),
+]
+# Public work named on maxpavingkc.com
+CLIENTS = [  # (who, what, role, year)
+    ("City of Leavenworth", "Curb and sidewalk work", "Prime contractor", "2026"),
+    ("Gardner Edgerton school district", "Curb and sidewalk work at a district building", "Prime contractor", "2026"),
+    ("City of Oak Grove", "All of the concrete on the city street program", "Subcontractor", "2026"),
+    ("City of Warrensburg", "Curb and sidewalk work", "Prime contractor", "2025"),
+]
+CLIENT_TYPES = [
+    ("Commercial properties", "Parking lots, drives, and concrete work for office parks, retail, and industrial facilities."),
+    ("Churches &amp; nonprofits", "Long-term relationships with congregations and community organizations across the metro."),
+    ("HOAs &amp; multifamily", "Driveways, walks, and parking areas, scheduled so residents can still get in and out."),
+    ("Municipal work", "Public contracts across western Missouri and eastern Kansas, with procurement-ready documentation."),
 ]
 COMPARE_LOW = ["An estimate from a salesperson, with allowances that grow later", "Whatever’s under the pavement stays under the pavement",
                "One thickness for the whole lot, trucks or not", "Crews subbed to whoever’s available that week",
@@ -151,6 +165,17 @@ def e(s):
     return html.escape(s, quote=True)
 
 
+def sc(t):
+    """Sentence case for card titles, keeping names and abbreviations."""
+    keep = {"Max", "GCs", "HOAs", "HVAC", "ADA", "&amp;"}
+    w = [x if x.isupper() or "-" not in x else x.split("-")[0] + "-" + x.split("-", 1)[1].lower() for x in t.split(" ")]
+    return " ".join([w[0]] + [x if x in keep else x[0].lower() + x[1:] for x in w[1:]])
+
+
+STEPS = [(sc(t), a, b) for t, a, b in STEPS]
+DIFFERENCE = [(sc(t), d) for t, d in DIFFERENCE]
+
+
 ICON = {
     "phone": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.6a2 2 0 0 1-.5 2.1L8 9.7a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.8.3 1.7.6 2.6.7a2 2 0 0 1 1.7 2z"/></svg>',
     "pin": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
@@ -173,16 +198,16 @@ ICON = {
 }
 
 NAV = [
-    ("Home", "index.html", []),
-    ("About", "about.html", [("Our Story", "about.html"), ("Our Team", "team.html"), ("Our Commitment", "commitment.html"), ("Careers", "careers.html")]),
-    ("Services", "services.html", [(c["short"] if c["key"] != "excavation" else "Excavation &amp; Site Prep", c["file"]) for c in CATEGORIES] +
-                                  [("Commercial &amp; Industrial", "commercial.html"), ("Residential", "residential.html"), ("All Services", "services.html")]),
+    ("Services", "services.html", "mega"),
+    ("Commercial", "commercial.html", []),
+    ("Residential", "residential.html", []),
     ("Locations", "locations.html", []),
     ("Commitment", "commitment.html", []),
+    ("About", "about.html", [("Our Story", "about.html"), ("Our Team", "team.html"), ("Careers", "careers.html")]),
     ("Contact", "contact.html", []),
 ]
 # which top-level item lights up for pages that are not in the nav themselves
-NAV_PARENT = {"team.html": "about.html", "careers.html": "about.html", "commercial.html": "services.html", "residential.html": "services.html"}
+NAV_PARENT = {"team.html": "about.html", "careers.html": "about.html"}
 for c in CATEGORIES:
     NAV_PARENT[c["file"]] = "services.html"
     for s in c["subs"]:
@@ -193,35 +218,37 @@ for l in LOCATIONS:
         NAV_PARENT[l["file"]] = "locations.html"
 
 
+def mega_menu():
+    """Services menu: every service, grouped by trade (phones show just the three trades)."""
+    cols = "".join(f"""
+          <div class="mega__col"><a class="mega__head" href="{c['file']}">{c['short']} {ICON['arrow']}</a>
+            <ul>{''.join(f'<li><a href="{s["file"]}">{e(s["name"])}</a></li>' for s in c['subs'])}</ul></div>""" for c in CATEGORIES)
+    return f'<div class="nav__sub mega">{cols}</div>'
+
+
 def header(active):
     active = NAV_PARENT.get(active, active)
     items = []
     for label, href, subs in NAV:
-        cls = "nav__item" + (" is-active" if active == href else "")
+        cls = "nav__item" + (" is-active" if active == href else "") + (" nav__item--mega" if subs == "mega" else "")
         sub = ""
         link_inner = label
         if subs:
             link_inner += ICON["chev"]
-            sub = "<ul class=\"nav__sub\">" + "".join(f'<li><a href="{h}">{l}</a></li>' for l, h in subs) + "</ul>"
-        items.append(f'<li class="{cls}"><a class="nav__link" href="{href}">{link_inner}</a>{sub}</li>')
+            sub = mega_menu() if subs == "mega" else '<ul class="nav__sub">' + "".join(f'<li><a href="{h}">{l}</a></li>' for l, h in subs) + "</ul>"
+        current = ' aria-current="page"' if active == href else ""
+        items.append(f'<li class="{cls}"><a class="nav__link" href="{href}"{current}>{link_inner}</a>{sub}</li>')
     return f"""
-<div class="topbar">
-  <div class="container">
-    <ul class="topbar__list">
-      <li>{ICON['phone']}<a href="tel:{PHONE_TEL}">{PHONE}</a></li>
-      <li>{ICON['pin']}<a href="{MAPS}" target="_blank" rel="noopener">{HQ}</a></li>
-      <li>{ICON['clock']}<span>Hours: Monday &ndash; Friday, 8 AM &ndash; 5 PM</span></li>
-    </ul>
-    <a class="topbar__social" href="{FB}" target="_blank" rel="noopener" aria-label="Max Paving on Facebook">{ICON['fb']}<span>Facebook</span></a>
-  </div>
-</div>
+<a class="skip" href="#main">Skip to content</a>
 <header class="header">
   <div class="container">
     <a class="brand" href="index.html" aria-label="Max Paving home"><img src="assets/img/Max_Paving_Logo_HORIZONTAL_DIGITAL.jpg" alt="Max Paving — Asphalt and Concrete for Kansas City" width="1050" height="248"></a>
-    <button class="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="site-nav"><span></span><span></span><span></span></button>
+    <a class="header__call" href="tel:{PHONE_TEL}" aria-label="Call {PHONE}">{ICON['phone']}</a>
+    <button class="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="site-nav"><span></span><span></span></button>
     <nav class="nav" id="site-nav" aria-label="Main">
       <ul class="nav__list">{''.join(items)}</ul>
-      <a class="btn btn--yellow btn--sm nav__cta" href="contact.html#quote">Get a Quote</a>
+      <a class="nav__phone" href="tel:{PHONE_TEL}">{ICON['phone']}{PHONE}</a>
+      <a class="btn btn--yellow btn--sm nav__cta" href="contact.html#quote">Get a quote</a>
     </nav>
   </div>
 </header>
@@ -239,9 +266,11 @@ def quote_form(page_name, plain=False):
   <input type="hidden" name="_template" value="table">
   <input type="hidden" name="_captcha" value="false">
   <input type="hidden" name="page" value="{page_name}">
+  <h3>Request a free proposal</h3>
+  <p class="form__intro">Tell us about your project. We&rsquo;ll get back to you the same or next business day.</p>
   <input type="text" name="_honey" class="honey" tabindex="-1" autocomplete="off" aria-hidden="true">
   <div class="form__row">
-    <div class="field"><label for="full_name">Your Name <abbr title="required">*</abbr></label><input type="text" id="full_name" name="name" required autocomplete="name"></div>
+    <div class="field"><label for="full_name">Your name <abbr title="required">*</abbr></label><input type="text" id="full_name" name="name" required autocomplete="name"></div>
     <div class="field"><label for="phone_number">Phone <abbr title="required">*</abbr></label><input type="tel" id="phone_number" name="phone" required autocomplete="tel"></div>
   </div>
   <div class="form__row">
@@ -249,17 +278,17 @@ def quote_form(page_name, plain=False):
     <div class="field"><label for="company">Company</label><input type="text" id="company" name="company" autocomplete="organization"></div>
   </div>
   <div class="form__row">
-    <div class="field"><label for="service">Service Needed</label><select id="service" name="service">{_options(SERVICE_OPTIONS)}</select></div>
-    <div class="field"><label for="property_type">Property Type</label><select id="property_type" name="property_type">{_options(PROPERTY_OPTIONS)}</select></div>
+    <div class="field"><label for="service">Service needed</label><select id="service" name="service">{_options(SERVICE_OPTIONS)}</select></div>
+    <div class="field"><label for="property_type">Property type</label><select id="property_type" name="property_type">{_options(PROPERTY_OPTIONS)}</select></div>
   </div>
   <div class="form__row">
-    <div class="field"><label for="project_address">Project Address</label><input type="text" id="project_address" name="project_address" autocomplete="street-address"></div>
+    <div class="field"><label for="project_address">Project address</label><input type="text" id="project_address" name="project_address" autocomplete="street-address"></div>
     <div class="field"><label for="timeline">Timeline</label><select id="timeline" name="timeline">{_options(TIMELINE_OPTIONS)}</select></div>
   </div>
-  <div class="field"><label for="project_details">Project Details <abbr title="required">*</abbr></label><textarea id="project_details" name="project_details" required></textarea></div>
+  <div class="field"><label for="project_details">Project details <abbr title="required">*</abbr></label><textarea id="project_details" name="project_details" required></textarea></div>
   <div class="form__foot">
-    <button class="btn btn--yellow" type="submit">Request a Free Proposal {ICON['arrow']}</button>
-    <p class="form__note">We reply the same or next business day. We never sell your information. <a href="privacy-policy.html">Privacy</a></p>
+    <button class="btn btn--yellow" type="submit">Submit request {ICON['arrow']}</button>
+    <p class="form__note">We use your information to respond to your request and prepare your proposal, and we never sell it. <a href="privacy-policy.html">Privacy policy</a></p>
   </div>
   <div class="form__msg form__msg--ok" role="status">Thank you! Wendell or Daniel will get back to you the same or next business day.</div>
   <div class="form__msg form__msg--err" role="alert">There was an error sending your request. Please call us at {PHONE}.</div>
@@ -267,7 +296,7 @@ def quote_form(page_name, plain=False):
 """
 
 
-def quote_section(page_name, title="Request a Free Proposal", lead="Tell us about your project. We’ll come walk it, measure it, and put the scope and price in writing. No pressure, no salespeople."):
+def quote_section(page_name, title="Request a free proposal", lead="Tell us about your project. We’ll come walk it, measure it, and put the scope and price in writing. No pressure, no salespeople."):
     return f"""
 <section class="quote section" id="quote">
   <div class="container">
@@ -280,7 +309,11 @@ def quote_section(page_name, title="Request a Free Proposal", lead="Tell us abou
         <li>{ICON['check']}Priced by the estimator who answers for it</li>
         <li>{ICON['check']}One-year written workmanship guarantee</li>
       </ul>
-      <p class="quote__phone">Prefer to talk? <a href="tel:{PHONE_TEL}">{PHONE}</a></p>
+      <dl class="quote__contact">
+        <div><dt>Call</dt><dd><a href="tel:{PHONE_TEL}">{PHONE}</a><small>Mon&ndash;Fri, 8:00 AM &ndash; 5:00 PM</small></dd></div>
+        <div><dt>Email</dt><dd>{"".join(f'<a href="mailto:{m}">{m}</a>' for _, m in ESTIMATORS)}</dd></div>
+        <div><dt>Office</dt><dd><a href="{MAPS}" target="_blank" rel="noopener">{ADDRESS[0]}<br>{ADDRESS[1]}, {ADDRESS[2]} {ADDRESS[3]}</a></dd></div>
+      </dl>
     </div>
     <div class="reveal">{quote_form(page_name)}</div>
   </div>
@@ -300,10 +333,10 @@ def reviews_section():
         </figure>"""
     cards = "".join(card(n, t) for n, t in REVIEWS)
     return f"""
-<section class="reviews section--gray" id="reviews">
-  <div class="container center reveal">
-    <span class="eyebrow">Google reviews</span>
-    <h2>What our customers say.</h2>
+<section class="reviews" id="reviews">
+  <div class="container sec-head--row reveal">
+    <div><span class="eyebrow">Google reviews</span>
+    <h2>What our customers say about us</h2></div>
     <a class="reviews__rating" href="{REVIEWS_URL}" target="_blank" rel="noopener"><span class="review__stars">{stars}</span><strong>5.0</strong><span>on Google &middot; {REVIEW_COUNT} reviews</span></a>
   </div>
   <div class="reviews__marquee">
@@ -333,9 +366,13 @@ def areas_section():
       <div class="reveal">
         <span class="eyebrow">Service area</span>
         <h2>Anywhere within 100 miles of Grain Valley</h2>
-        <p>From our shop in Grain Valley, MO we work across the full Kansas City metro on both sides of the state line. Not sure if we reach you? <a href="tel:{PHONE_TEL}">Call {PHONE}</a>. We probably do. <a href="locations.html">See all locations</a>.</p>
+        <p>We work anywhere within 100 miles of Grain Valley, MO, which covers the full Kansas City metro on both the Missouri and Kansas sides. Not sure if we reach you? <a href="tel:{PHONE_TEL}">Call</a>. We probably do.</p>
+        <a class="btn btn--line btn--sm" href="locations.html">See all locations {ICON['arrow']}</a>
       </div>
-      <ul class="areas__list reveal">{chips}</ul>
+      <div class="reveal">
+        <ul class="areas__list">{chips}</ul>
+        <p class="areas__more">Plus {', '.join(MORE_AREAS)}, and everywhere in between.</p>
+      </div>
     </div>
   </div>
 </section>
@@ -351,7 +388,7 @@ def faq_section(faqs=FAQS, title="Frequently asked questions", eyebrow="Question
     return f"""
 <section class="section{' section--gray' if gray else ''}" id="faq">
   <div class="container faq__wrap">
-    <div class="center mx reveal">
+    <div class="sec-head reveal">
       <span class="eyebrow">{eyebrow}</span>
       <h2>{title}</h2>
     </div>
@@ -372,14 +409,14 @@ def picture(key, alt, sizes="(max-width: 700px) 100vw, (max-width: 1100px) 50vw,
 def gallery(cat=None, title="Jobs we’ve finished around the metro", eyebrow="Recent work", gray=False):
     shots = [p for p in PROJECTS if cat in (None, p[3])] or PROJECTS
     figs = "".join(f"""
-      <figure class="gallery__item reveal">
-        <a href="assets/img/projects/{k}-1200.jpg" data-lightbox aria-label="View larger photo: {t}">{picture(k, alt)}</a>
+      <figure class="gallery__item{' gallery__item--big' if n == 0 and len(shots) == 9 else ''} reveal">
+        <a href="assets/img/projects/{k}-1200.jpg" data-lightbox aria-label="View larger photo: {t}">{picture(k, alt, "(max-width: 900px) 100vw, 780px" if n == 0 else "(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 380px")}</a>
         <figcaption><strong>{t}</strong><span>{where} &middot; {CAT[c]['short']}</span></figcaption>
-      </figure>""" for k, t, where, c, alt in shots)
+      </figure>""" for n, (k, t, where, c, alt) in enumerate(shots))
     return f"""
 <section class="section{' section--gray' if gray else ''}" id="work">
   <div class="container">
-    <div class="center mx reveal">
+    <div class="sec-head reveal">
       <span class="eyebrow">{eyebrow}</span>
       <h2>{title}</h2>
       <p class="lead">A few recent ones, photographed by the crew that did the work.</p>
@@ -402,7 +439,7 @@ def process_section(gray=True, detailed=False, eyebrow="How it works", title="Fr
     return f"""
 <section class="section{' section--gray' if gray else ''}" id="process">
   <div class="container">
-    <div class="center mx reveal">
+    <div class="sec-head reveal">
       <span class="eyebrow">{eyebrow}</span>
       <h2>{title}</h2>
       <p class="lead">Five steps, one company, no handoffs. Here&rsquo;s what hiring us actually looks like.</p>
@@ -413,13 +450,13 @@ def process_section(gray=True, detailed=False, eyebrow="How it works", title="Fr
 """
 
 
-def compare_section(gray=False, lead="Paving bids rarely differ on the asphalt or the concrete. They differ on everything underneath and around it."):
+def compare_section(gray=False, lead="Commercial paving bids rarely differ on the asphalt or the concrete. They differ on everything underneath and around it."):
     low = "".join(f"<li>{ICON['x']}<span>{x}</span></li>" for x in COMPARE_LOW)
     mx = "".join(f"<li>{ICON['check']}<span>{x}</span></li>" for x in COMPARE_MAX)
     return f"""
 <section class="section{' section--gray' if gray else ''}" id="compare">
   <div class="container">
-    <div class="center mx reveal">
+    <div class="sec-head reveal">
       <span class="eyebrow">Side by side</span>
       <h2>What the low bid leaves out</h2>
       <p class="lead">{lead}</p>
@@ -443,29 +480,61 @@ def tags(auds):
 
 def svc_card(s, show_cat=False):
     head = f'<span class="svc-card__cat">{CAT[s["cat"]]["short"]}</span>' if show_cat else ""
-    if "file" in s:
-        first = s["paras"][0]
-        blurb = first if len(first) < 150 else first[:first.rfind(" ", 0, 140)] + "…"
-        return f"""
-      <a class="svc-card svc-card--link reveal" href="{s['file']}">{head}<h3>{e(s['name'])}</h3><p>{e(blurb)}</p><span class="svc-card__more">Learn more {ICON['arrow']}</span></a>"""
+    first = s.get("blurb") or s["paras"][0]
+    blurb = first if len(first) < 150 else first[:first.rfind(" ", 0, 140)].rstrip(".,;:") + "…"
+    aud = "For businesses, facilities, and property managers." if s["audiences"] == ["Commercial"] else "For homeowners." if s["audiences"] == ["Residential"] else "For commercial and residential properties."
     return f"""
-      <div class="svc-card reveal">{head}<h3>{e(s['name'])}</h3><p>{e(s['blurb'])}</p><span class="svc-card__aud">{' &middot; '.join(s['audiences'])}</span></div>"""
+      <a class="svc-card reveal" href="{s['file']}">{head}<h3>{e(s['name'])}</h3><p>{e(blurb)}</p><span class="svc-card__foot"><small>{aud}</small>{ICON['arrow']}</span></a>"""
 
 
-def category_cards():
-    return "".join(f"""
-      <a class="member reveal" href="{c['file']}">
-        <div class="member__photo member__photo--wide"><img src="{c['img']}" alt="{c['alt']}" loading="lazy"></div>
-        <div class="member__body"><span class="member__role">0{i}</span><h3>{c['name']}</h3><p>{c['tag']}</p></div>
-      </a>""" for i, c in enumerate(CATEGORIES, 1))
+def category_cards(wide=False):
+    """The three trades as large photo tiles. The wide version leads with the big asphalt photo."""
+    cats = [dict(CAT["asphalt"], img="assets/img/paver-2_edit_v2-scaled.jpg"), CAT["concrete"], CAT["excavation"]] if wide else CATEGORIES
+    return f'<div class="panels{" panels--wide" if wide else ""}">' + "".join(f"""
+      <a class="panel panel--{c['key']} reveal" href="{c['file']}"><img src="{c['img']}" alt="{c['alt']}" loading="lazy">
+        <span class="panel__body"><strong>{c['name']}</strong><span>{c['tag']}</span><em>Learn more {ICON['arrow']}</em></span></a>""" for c in cats) + "</div>"
 
 
 def audience_row():
     return f"""
     <div class="audience">
-      <a class="audience__card audience__card--dark reveal reveal--left" href="commercial.html"><small>Managing a property?</small><strong>Commercial &amp; industrial</strong><span>Warehouses, parking lots, municipal work and property management {ICON['arrow']}</span></a>
-      <a class="audience__card reveal reveal--right" href="residential.html"><small>Homeowner?</small><strong>Residential services</strong><span>Driveways, sidewalks, pads and repair from the same crews {ICON['arrow']}</span></a>
+      <a class="audience__card audience__card--dark reveal" href="commercial.html"><small>For businesses &amp; property managers</small><strong>Commercial &amp; industrial</strong><span>Warehouses, parking lots, municipal work, and property management. Heavy-duty specs, phased scheduling, and procurement-ready paperwork.</span>{ICON['arrow']}</a>
+      <a class="audience__card reveal" href="residential.html"><small>For homeowners</small><strong>Residential</strong><span>Driveways, sidewalks, pads, and repair, built by the same crews that pour our commercial work.</span>{ICON['arrow']}</a>
     </div>"""
+
+
+def clients_section():
+    rows = "".join(f'<li class="reveal"><strong>{w}</strong><span>{t}</span><span>{r}</span><b>{y}</b></li>' for w, t, r, y in CLIENTS)
+    types = "".join(f'<div class="reveal"><h3>{t}</h3><p>{d}</p></div>' for t, d in CLIENT_TYPES)
+    return f"""
+<section class="section section--dark" id="clients">
+  <div class="container">
+    <div class="sec-head reveal">
+      <span class="eyebrow">Who we build for</span>
+      <h2>Vetted by municipalities</h2>
+      <p class="lead">Our project list is built on word of mouth from owners who&rsquo;ve worked with us before and the contractors who trust us as a subcontractor. Recent public work:</p>
+    </div>
+    <ul class="clients">{rows}</ul>
+    <div class="client-types">{types}</div>
+  </div>
+</section>
+"""
+
+
+def team_strip():
+    people = "".join(f"""
+      <li class="reveal">{f'<img src="{ph}" alt="{n}" loading="lazy" width="320" height="320">' if ph else f'<span class="member__initials" aria-hidden="true">{"".join(w[0] for w in n.split()[:2])}</span>'}<strong>{n}</strong><span>{r}</span></li>""" for n, r, ph, _, _ in TEAM)
+    return f"""
+<section class="section" id="team">
+  <div class="container">
+    <div class="sec-head sec-head--row reveal">
+      <div><span class="eyebrow">The people</span><h2>Who you&rsquo;ll be working with</h2></div>
+      <a class="btn btn--line btn--sm" href="team.html">Meet the team {ICON['arrow']}</a>
+    </div>
+    <ul class="people">{people}</ul>
+  </div>
+</section>
+"""
 
 
 def footer():
@@ -480,7 +549,7 @@ def footer():
     <div class="footer__top">
       <div class="footer__brand">
         <a href="index.html" aria-label="Max Paving home"><img class="footer__logo" src="assets/img/Max_Paving_Logo_WHITE.png" alt="Max Paving" width="1587" height="832"></a>
-        <p>Family-owned concrete and asphalt contractor serving the Kansas City metro since 2014.</p>
+        <p>Family-owned concrete and asphalt contractor serving the Kansas City metro since 2014. Fully licensed and insured. Turnkey paving, from driveways and parking lots to excavation and repair.</p>
         <ul class="footer__contact">
           <li>{ICON['phone']}<a href="tel:{PHONE_TEL}">{PHONE}</a></li>
           {mails}
@@ -596,12 +665,12 @@ def page(filename, title, desc, active, body, crumbs=(), extra=None, priority="0
   <script type="application/ld+json">{jsonld(filename, title, crumbs, extra)}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v={ASSET_V["css"]}">{preload}
 </head>
 <body>
 {header(active)}
-<main>
+<main id="main">
 {body}
 </main>
 {footer()}
@@ -612,16 +681,14 @@ def page(filename, title, desc, active, body, crumbs=(), extra=None, priority="0
         f.write(doc)
 
 
-def page_hero(title, crumbs, tagline="Making Your Project Our Mission"):
+def page_hero(title, crumbs, tagline="Making your project our mission."):
     trail = '<a href="index.html">Home</a>' + "".join(f'<span>/</span>{c}' for c in crumbs)
     return f"""
 <section class="page-hero">
   <div class="container">
-    <div>
-      <div class="crumbs">{trail}</div>
-      <h1>{title}</h1>
-      <p>{tagline}</p>
-    </div>
+    <div class="crumbs">{trail}</div>
+    <h1>{title}</h1>
+    <p>{tagline}</p>
   </div>
 </section>
 """
@@ -631,27 +698,25 @@ def cta_band(title="Ready to start your project?", text="Free written proposals 
     return f"""
 <section class="cta section">
   <div class="container reveal">
-    <span class="eyebrow">Let's talk</span>
     <h2>{title}</h2>
     <p>{text}</p>
-    <a class="btn btn--yellow" href="contact.html#quote">Request a Proposal {ICON['arrow']}</a>
+    <div class="btn-row btn-row--center"><a class="btn btn--yellow" href="contact.html#quote">Request a proposal {ICON['arrow']}</a><a class="btn btn--glass" href="tel:{PHONE_TEL}">Call {PHONE}</a></div>
   </div>
 </section>
 """
 
 
 # ---------------------------------------------------------------- HOME
-max4 = [("Free Consultation", "We walk the site with you, measure it, and put the full scope and price in writing. Costs you nothing.", "contact.html#quote", "Get a proposal"),
-        ("No Salespeople", "Wendell and Daniel do the estimating themselves. The person who prices your job answers for it.", "commitment.html", "Our commitment"),
-        ("Our Own Crews", "The people on your property work for us, not a sub we found last week. You see the same faces all project.", "about.html", "How we work"),
-        ("A Real Guarantee", "A one-year warranty on labor and workmanship, in writing. If something settles or cracks that shouldn’t, we fix it.", "commitment.html#guarantee", "Read the guarantee")]
 home = f"""
 <section class="hero hero--video">
-  <div class="hero__bg" aria-hidden="true"></div>
   <div class="container hero__stack">
-    <span class="hero__eyebrow">Kansas City Metro &middot; Since 2014</span>
-    <h1>Kansas City Asphalt &amp; Concrete Paving, <em>Done Right the First Time.</em></h1>
-    <p class="hero__sub">Concrete and asphalt for commercial and residential properties across the Kansas City metro. Our own crews and equipment on every job, and a written proposal before any work starts.</p>
+    <h1><span class="hero__kicker">Turnkey concrete &amp; asphalt in Kansas City</span>Mission made possible.</h1>
+    <p class="hero__sub">Concrete and asphalt for commercial and residential properties across the Kansas City metro. Our own crews and equipment on every job, and a written proposal before any work starts. Based in Grain Valley since 2014.</p>
+    <div class="btn-row btn-row--center">
+      <a class="btn btn--yellow" href="contact.html#quote">Request a free proposal {ICON['arrow']}</a>
+      <a class="btn btn--line" href="tel:{PHONE_TEL}">Call {PHONE}</a>
+    </div>
+    <a class="hero__stars" href="{REVIEWS_URL}" target="_blank" rel="noopener"><span class="review__stars">{ICON['star'] * 5}</span>5.0 rated on Google</a>
 
     <div class="hero__frame">
       <div class="hero__media" aria-hidden="true">
@@ -660,14 +725,14 @@ home = f"""
         </video>
       </div>
       <!-- Play: restarts the video from the top with sound -->
-      <button class="hero__play" type="button" data-play aria-label="Play video with sound">{ICON['play']}</button>
+      <button class="hero__play" type="button" data-play>{ICON['play']}<span>Watch with sound</span></button>
       <!-- Message shown over the blurred video once it finishes -->
       <div class="hero__panel">
         <div class="hero__inner">
-          <p class="hero__title">Making your project <em>our mission.</em></p>
+          <p class="hero__title">Making your project our mission.</p>
           <div class="hero__actions">
-            <a class="btn btn--yellow" href="contact.html#quote">Get a Free Quote {ICON['arrow']}</a>
-            <button class="btn btn--ghost" type="button" data-replay>{ICON['replay']} Replay video</button>
+            <a class="btn btn--yellow" href="contact.html#quote">Get a free quote {ICON['arrow']}</a>
+            <button class="btn btn--glass" type="button" data-replay>{ICON['replay']} Replay video</button>
           </div>
         </div>
       </div>
@@ -675,55 +740,48 @@ home = f"""
         <span class="hero__sound-off">{ICON['sound_off']}</span><span class="hero__sound-on">{ICON['sound_on']}</span>
       </button>
     </div>
-
-    <a class="btn btn--yellow hero__cta" href="contact.html#quote">Request a Free Proposal {ICON['arrow']}</a>
-    <p class="hero__proof">
-      <a class="hero__stars" href="{REVIEWS_URL}" target="_blank" rel="noopener"><span class="review__stars">{ICON['star'] * 5}</span><strong>5.0 Google rating</strong></a>
-      <span>Family-owned since 2014 &middot; Licensed &amp; insured &middot; One-year written guarantee</span>
-    </p>
   </div>
 </section>
 {stats_strip()}
 
-<section class="section" id="intro">
-  <div class="container split">
-    <div class="reveal reveal--left">
-      <span class="eyebrow">Who we are</span>
-      <h2>Your project. Done right. Done once.</h2>
-      <p>&ldquo;Making your project our mission&rdquo; has been the line since the first driveway in 2014. It means the schedule we gave you is the one we work to, the crew you met stays on your job, and the finished surface is one we&rsquo;d put our name on. Because we do.</p>
-      <p>We self-perform the whole job, from excavation and base work through the finished surface. You deal with one company and one contract.</p>
-      <a class="btn btn--black" href="about.html">About Max Paving {ICON['arrow']}</a>
-    </div>
-    <div class="media media--tall media--accent reveal reveal--right"><img src="assets/img/ABOUT_Commercial_Asphalt.IMG_3069_EDIT-scaled.jpg" alt="Max Paving crew paving a commercial lot in Kansas City" loading="lazy"></div>
+<section class="section statement" id="intro">
+  <div class="container reveal">
+    <h2>Your project. Done right. Done once.</h2>
+    <p>&ldquo;Making your project our mission&rdquo; has been the line since the first driveway in 2014. It means the schedule we gave you is the one we work to, the crew you met stays on your job, and the finished surface is one we&rsquo;d put our name on. <strong>Because we do.</strong></p>
+    <a class="link-arrow" href="about.html">Read our story {ICON['arrow']}</a>
   </div>
 </section>
 
-<section class="section section--gray">
+<section class="section section--flush" id="services">
   <div class="container">
-    <div class="center mx reveal">
+    <div class="sec-head reveal">
       <span class="eyebrow">What we do</span>
       <h2>Concrete &amp; asphalt, start to finish</h2>
-      <p class="lead">Three trades, all in-house: the concrete, the asphalt, and the excavation underneath both.</p>
+      <p class="lead">We self-perform the whole job, from excavation and base work through the finished surface. You deal with one company and one contract.</p>
     </div>
-    <div class="grid-3" style="margin-top:44px">{category_cards()}
-    </div>
+    {category_cards(True)}
     {audience_row()}
   </div>
 </section>
 
-<section class="section">
+<section class="section" id="difference">
   <div class="container">
-    <div class="center mx reveal">
+    <div class="sec-head reveal">
       <span class="eyebrow">Why owners choose us</span>
       <h2>The Max difference</h2>
       <p class="lead">Most of our work comes from repeat clients and referrals. This is why they come back.</p>
     </div>
-    <div class="grid-4" style="margin-top:44px">""" + "".join(f"""
-      <a class="card card--link reveal" href="{href}"><span class="card__step">0{i}</span><h3>{t}</h3><p>{d}</p><span class="card__more">{more} {ICON['arrow']}</span></a>""" for i, (t, d, href, more) in enumerate(max4, 1)) + f"""
+    <div class="bento">
+      <a class="tile tile--dark tile--tall reveal" href="commitment.html#guarantee"><span class="tile__big">1<small>year</small></span><h3>A real guarantee</h3><p>A one-year warranty on labor and workmanship, in writing. If something settles or cracks that shouldn&rsquo;t within that year, call us and we fix it.</p><em>Read the guarantee {ICON['arrow']}</em></a>
+      <a class="tile reveal" href="contact.html#quote"><h3>Free consultation</h3><p>We walk the site with you, measure it, and put the full scope and price in writing. Costs you nothing.</p><em>Get a proposal {ICON['arrow']}</em></a>
+      <a class="tile reveal" href="commitment.html"><h3>No salespeople</h3><p>Wendell and Daniel do the estimating themselves. The person who prices your job answers for it.</p><em>Our commitment {ICON['arrow']}</em></a>
+      <a class="tile tile--photo reveal" href="about.html"><img src="assets/img/services_excavation.jpg" alt="Max Paving crew at work on a concrete base" loading="lazy"><span><h3>Our own crews</h3><p>The people on your property work for us, not a sub we found last week. You see the same faces all project.</p><em>How we work {ICON['arrow']}</em></span></a>
     </div>
+    <p class="after-link reveal"><a class="link-arrow" href="commitment.html">The full Max difference: what we do that not everyone does {ICON['arrow']}</a></p>
   </div>
 </section>
-""" + process_section() + gallery() + reviews_section() + areas_section() + faq_section() + cta_band("Have a project in mind?", "We look forward to hearing about your mission, and making it possible with our services.")
+""" + process_section() + clients_section() + gallery() + compare_section(gray=True) + team_strip() + reviews_section() + areas_section() + faq_section() + quote_section(
+    "index.html", "Talk to us about your project", "Free proposals across the KC metro. Calls returned the same or next business day.")
 page("index.html", "Concrete & Asphalt Paving Contractor Kansas City | Max Paving",
      "Family-owned concrete and asphalt contractor serving the Kansas City metro since 2014. Parking lots, driveways, repair, replacement and excavation. In-house crews, free written proposals.",
      "index.html", home, extra=[faq_schema()], priority="1.0")
@@ -733,24 +791,23 @@ values6 = [("Communicate", "You’ll know what’s happening on your project and
            ("Show Up", "Crews on site when we said they’d be there. Calls returned the same or next business day."),
            ("In-House", "Our operators and finishers work directly for Max Paving. When you have a question, the person responsible is easy to find."),
            ("Earn It", "Most of our work comes from people who hired us before, or were told to by someone who did."),
-           ("Local Knowledge", "Missouri clay never sits still, and winter finds every shortcut in a slab. We build for the weather this region gets."),
+           ("Local Knowledge", "Missouri clay never sits still, and winter finds every shortcut in a slab. Our people have more than 25 years in this trade, and we build for the weather this region gets."),
            ("Turnkey", "Excavation, base, paving, finishing and cleanup under one contract. You don’t referee between contractors.")]
+values6 = [(sc(t), d) for t, d in values6]
 creds = [("Licensed", "Fully licensed, with the paperwork current and on file. Municipal contracts don’t allow it any other way."),
          ("Insured", "Fully insured, with certificates of insurance ready when your vendor onboarding needs them, whether you’re a GC, a property manager or a city clerk."),
-         ("Vetted By Municipalities", "We work for cities that require documented proof before a truck ever rolls. The documentation stays current all year.")]
-clients = [("Commercial Properties", "Parking lots, drives and concrete work for office parks, retail and industrial facilities."),
-           ("Churches &amp; Nonprofits", "Long-term relationships with congregations and community organizations across the metro."),
-           ("HOAs &amp; Multifamily", "Driveways, walks and parking areas, scheduled so residents can still get in and out."),
-           ("Municipal Work", "Prime contractor on curb and sidewalk work for the City of Warrensburg (2025), the City of Leavenworth (2026) and a Gardner Edgerton school district building (2026), plus all of the concrete on Oak Grove’s 2026 street program as a subcontractor.")]
-about = page_hero("About Max Paving", ["About"], "One family. Paving KC since 2014.") + f"""
+         ("Vetted by municipalities", "We work for cities that require documented proof before a truck ever rolls. Passing public procurement isn’t a one-time hurdle; the documentation stays current all year.")]
+stand_for = ["Fully licensed and insured, with the documentation municipal work demands on file and current", "We answer the phone, and the follow-up call too", "Honest proposals, with site problems found before we price",
+             "In-house crews you can hold accountable", "Quality materials, never substituted", "Cleanup matters as much as the pour", "If it’s not right, we make it right"]
+about = page_hero("About Max Paving", ["About"], "One family. Paving KC since 2014. Family-owned, in-house crews, concrete and asphalt done right, every single project.") + f"""
 <section class="section">
   <div class="container split">
     <div class="reveal reveal--left">
       <span class="eyebrow">Our story</span>
       <h2>Family owned. One standard.</h2>
-      <p>Max Paving is a family-owned concrete and asphalt contractor in Grain Valley, Missouri. Since 2014 we&rsquo;ve been building parking lots, driveways and sidewalks around the Kansas City metro, along with the excavation and base work that comes before them. The company is younger than the people in it: our crew has more than 25 years in this trade.</p>
+      <p>Max Paving is a family-owned concrete and asphalt contractor in Grain Valley, Missouri. Since 2014 we&rsquo;ve been building parking lots, driveways, and sidewalks around the Kansas City metro, along with the excavation and base work that comes before them. The company is younger than the people in it. Our crew has more than 25 years in this trade, going back well before the name on the trucks.</p>
       <p>We&rsquo;re not the biggest contractor in town, and we&rsquo;re fine with that. The work gets done by our own people, on our own equipment, and we&rsquo;d rather keep it that way than grow past what we can stand behind. A homeowner&rsquo;s driveway gets the same crews and the same attention as a warehouse truck lane.</p>
-      <a class="btn btn--black" href="team.html">Meet Our Team {ICON['arrow']}</a>
+      <a class="btn btn--black" href="team.html">Meet our team {ICON['arrow']}</a>
     </div>
     <div class="media media--tall media--accent reveal reveal--right"><img src="assets/img/ABOUT_Commercial_Asphalt.IMG_3069_EDIT-scaled.jpg" alt="Max Paving crew paving commercial asphalt"></div>
   </div>
@@ -778,26 +835,37 @@ about = page_hero("About Max Paving", ["About"], "One family. Paving KC since 20
 
 <section class="section">
   <div class="container">
-    <div class="center mx reveal">
+    <div class="sec-head reveal">
       <span class="eyebrow">Our values</span>
       <h2>How we operate</h2>
     </div>
-    <div class="grid-3" style="margin-top:44px">""" + "".join(f"""
+    <div class="grid-3">""" + "".join(f"""
       <article class="card reveal"><span class="card__step">0{i}</span><h3>{t}</h3><p>{d}</p></article>""" for i, (t, d) in enumerate(values6, 1)) + f"""
     </div>
   </div>
 </section>
 
-<section class="section section--dark" id="credentials">
+<section class="section section--gray">
+  <div class="container split split--top">
+    <div class="reveal">
+      <span class="eyebrow">What we stand for</span>
+      <h2>Values built into every project</h2>
+      <p class="lead">Quote it honestly, build it with our own crews, and make it last.</p>
+    </div>
+    <div class="reveal">{checklist(stand_for)}</div>
+  </div>
+</section>
+
+<section class="section" id="credentials">
   <div class="container">
-    <div class="center mx reveal">
+    <div class="sec-head reveal">
       <span class="eyebrow">Credentials</span>
       <h2>Licensed. Insured. Documented.</h2>
     </div>
-    <div class="grid-3" style="margin-top:44px">""" + "".join(f"""
+    <div class="grid-3">""" + "".join(f"""
       <article class="card reveal"><h3>{t}</h3><p>{d}</p></article>""" for t, d in creds) + f"""
     </div>
-    <p class="center reveal" style="margin:36px 0 0">Need a certificate of insurance or vendor paperwork for onboarding? <a class="link-yellow" href="contact.html#quote">Ask us and we&rsquo;ll get it to you.</a></p>
+    <p class="center reveal" style="margin:36px 0 0">Need a certificate of insurance or vendor paperwork for onboarding? <a class="link-under" href="contact.html#quote">Ask us and we&rsquo;ll get it to you.</a></p>
   </div>
 </section>
 
@@ -806,7 +874,7 @@ about = page_hero("About Max Paving", ["About"], "One family. Paving KC since 20
     <div class="prose reveal reveal--right">
       <div class="history-tag">2014 <small>Founded</small></div>
       <h2>History of the company</h2>
-      <p>Max Paving started in 2014 doing small private residential driveways. Despite decades of previous industry experience among the crew, a small and humble beginning laid the ground for the professional paving company it has become.</p>
+      <p>The company started in 2014 doing small private residential driveways. Despite decades of previous industry experience among the crew, a small and humble beginning laid the ground for the professional paving company it has become.</p>
       <p>The work grew the way reputation grows in this trade: one finished job recommending the next, until the driveways became parking lots, the parking lots became commercial and municipal contracts, and the crew grew to match.</p>
       <p>Above all, pride stems from the opportunity to take care of our team members and their families, as well as a number of non-profit organizations supporting local and international communities. Honesty and integrity run through the entire business.</p>
       <p><strong>&ldquo;Making your project our mission.&rdquo;</strong> The line we started with in 2014, and still the whole job description.</p>
@@ -815,20 +883,15 @@ about = page_hero("About Max Paving", ["About"], "One family. Paving KC since 20
   </div>
 </section>
 
-<section class="section section--gray">
-  <div class="container">
-    <div class="center mx reveal">
-      <span class="eyebrow">Community</span>
-      <h2>Built in Grain Valley. Working across the metro.</h2>
-      <p class="lead">Our project list is built on word of mouth from owners who&rsquo;ve worked with us before, and the contractors who trust us as a subcontractor.</p>
-    </div>
-    <div class="grid-4" style="margin-top:44px">""" + "".join(f"""
-      <article class="card reveal"><h3>{t}</h3><p>{d}</p></article>""" for t, d in clients) + f"""
-    </div>
-    <p class="center reveal" style="margin:36px 0 0">Think you&rsquo;d fit on a crew? <a class="link-under" href="careers.html">We always want to hear from good people</a>.</p>
+<section class="section section--gray section--tight">
+  <div class="container mx center reveal">
+    <span class="eyebrow">Community</span>
+    <h2>Built in Grain Valley. Working across the metro.</h2>
+    <p>We&rsquo;re headquartered at {ADDRESS[0]} in Grain Valley, MO. The work shows up across the full Kansas City metro on both the Missouri and Kansas sides, from church parking lots to municipal repair contracts to warehouse facilities.</p>
+    <p>Think you&rsquo;d fit on a crew? <a class="link-under" href="careers.html">We always want to hear from good people</a>.</p>
   </div>
 </section>
-""" + quote_section("about.html")
+""" + clients_section() + team_strip() + reviews_section() + quote_section("about.html")
 page("about.html", "About Max Paving | Family-Owned Paving Contractor Since 2014",
      "Family-owned concrete and asphalt contractor in Grain Valley, MO, founded in 2014 by people already experienced in the trade. Licensed, insured, and trusted by Kansas City municipalities.",
      "about.html", about, [("About", "about.html")])
@@ -854,7 +917,7 @@ def member(name, role, photo, bio, mail):
 team = page_hero("Our Team", ['<a href="about.html">About</a>', "Team"], "Who you’ll be working with") + f"""
 <section class="section">
   <div class="container">
-    <div class="center mx reveal">
+    <div class="sec-head reveal">
       <span class="eyebrow">The people behind the mission</span>
       <h2>Our Team</h2>
       <p class="lead">Our team consists of 15 members who each bring their specialties to the table. On-site crew members are OSHA certified and go through continually updated safety training, and before arriving at a project we review its general and specific hazards with the crew. No commission salespeople: the person who prices your job answers for it.</p>
@@ -872,8 +935,7 @@ page("team.html", "Our Team | Max Paving Kansas City",
 # ---------------------------------------------------------------- SERVICES (overview)
 def tab_panel(c, first):
     links = "".join(f'<li><a href="{s["file"]}">{e(s["name"])}</a></li>' for s in c["subs"] if "file" in s)
-    more = ", ".join(e(s["name"]) for s in c["subs"] if "file" not in s)
-    listing = f'<ul class="link-list">{links}</ul>' if links else ""
+    listing = f'<ul class="link-list link-list--2">{links}</ul>'
     return f"""
         <div class="tabs__panel service{' is-active' if first else ''}" id="{c['id']}" role="tabpanel">
           <div class="media"><img src="{c['img']}" alt="{c['alt']}" loading="lazy"></div>
@@ -883,24 +945,21 @@ def tab_panel(c, first):
               <p>{c['intro']}</p>
               <a class="btn btn--black btn--sm" href="{c['file']}">All {c['short'].lower()} services {ICON['arrow']}</a>
             </div>
-            <div>
-              {listing}
-              <p class="muted">{'Also' if links else 'Includes'}: {more}.</p>
-            </div>
+            <div>{listing}</div>
           </div>
         </div>"""
 
 tab_btns = "".join(f'<button class="tabs__btn" role="tab" data-tab="{c["id"]}" aria-selected="{"true" if i == 1 else "false"}"><span class="num">{i}</span>{c["short"] if c["key"] != "excavation" else "Excavation &amp; Site Prep"}</button>' for i, c in enumerate(CATEGORIES, 1))
-services = page_hero("Services", ["Services"], "From excavation to finished surface") + f"""
+services = page_hero("Services", ["Services"], "Three core service categories. Thirty individual offerings. Everything handled by one company, start to finish.") + f"""
 <section class="section">
   <div class="container">
     <div class="split" style="align-items:start">
       <div class="reveal">
         <span class="eyebrow">Our services</span>
-        <h2>Three trades. Thirty services. One company, start to finish.</h2>
+        <h2>Concrete, asphalt and excavation</h2>
       </div>
       <div class="prose reveal">
-        <p>Concrete, asphalt, and the excavation underneath both, all self-performed by our own crews. That means one contract and one point of contact, whether it&rsquo;s a driveway replacement or a phased warehouse truck lane.</p>
+        <p>Each category contains the specific services we offer. Pick any one to see the full list and dive into the services that fit your project. All of it is self-performed by our own crews, which means one contract and one point of contact, whether it&rsquo;s a driveway replacement or a phased warehouse truck lane.</p>
         <p>Raise your expectations and we will make it our mission to exceed them. You want it completed correctly the first time, and so do we.</p>
       </div>
     </div>
@@ -935,7 +994,7 @@ for c in CATEGORIES:
       <h2>{c['headline']}</h2>
       <p class="lead">{c['intro']}</p>
       {body_ps}
-      <a class="btn btn--black" href="#quote">Request a Free Proposal {ICON['arrow']}</a>
+      <a class="btn btn--black" href="#quote">Request a free proposal {ICON['arrow']}</a>
     </div>
     <div class="media media--tall media--accent reveal reveal--right"><img src="{c['img']}" alt="{c['alt']}"></div>
   </div>
@@ -943,7 +1002,7 @@ for c in CATEGORIES:
 
 <section class="section section--gray" id="services">
   <div class="container">
-    <div class="center mx reveal">
+    <div class="sec-head reveal">
       <span class="eyebrow">{len(c['subs'])} services in this category</span>
       <h2>All {c['short'].lower()} services</h2>
     </div>
@@ -967,7 +1026,7 @@ for c in CATEGORIES:
     </div>
   </div>
 </section>
-""" + gallery(c["key"], gray=True) + areas_section() + faq_section() + quote_section(c["file"], f"Get a Free {c['short']} Proposal")
+""" + gallery(c["key"], gray=True) + areas_section() + faq_section() + quote_section(c["file"], f"Get a free {c['short'].lower()} proposal")
     schema = service_schema(html.unescape(c["name"]), c["file"], c["desc"])
     page(c["file"], c["title"], c["desc"], c["file"], content,
          [("Services", "services.html"), (c["short"], c["file"])], extra=[schema, faq_schema()], priority="0.9")
@@ -984,11 +1043,13 @@ for s in SUBSERVICES:
     c = CAT[s["cat"]]
     paras = "".join(f"<p>{e(p)}</p>" for p in s["paras"])
     img = (picture(s["img"], PROJECT_ALT[s["img"]], "(max-width: 860px) 100vw, 560px", eager=True) if s.get("img")
-           else f'<img src="{c["img"]}" alt="{c["alt"]}">')
-    siblings = "".join(f'<li><a href="{o["file"]}">{e(o["name"])}</a></li>' for o in c["subs"] if "file" in o and o is not s)
+           else f'<img src="{s["photo"][0]}" alt="{s["photo"][1]}">' if s.get("photo") else f'<img src="{c["img"]}" alt="{c["alt"]}">')
+    others = [o for o in c["subs"] if o is not s]
+    k = c["subs"].index(s)
+    related = "".join(svc_card(o) for o in (others[k:] + others[:k])[:6])
     city_links = "".join(f'<li><a href="{l["file"]}#spotlight">{e(s["name"])} in {e(l["place"])}</a></li>' for l in spot_by_service.get(s["slug"], []))
     city_block = f'<p class="muted" style="margin-top:18px">Local detail: </p><ul class="inline-links">{city_links}</ul>' if city_links else ""
-    content = page_hero(e(s["name"]) + " in Kansas City", ['<a href="services.html">Services</a>', f'<a href="{c["file"]}">{c["short"]}</a>', e(s["name"])], "Free proposals &middot; In-house crews &middot; Family owned") + f"""
+    content = page_hero(e(s["name"]) + " in Kansas City", ['<a href="services.html">Services</a>', f'<a href="{c["file"]}">{c["short"]}</a>', e(s["name"])], f"{c['short']} services across the Kansas City metro. In-house crews, free proposals, family owned.") + f"""
 <section class="section">
   <div class="container split split--top">
     <div class="prose reveal reveal--left">
@@ -996,7 +1057,7 @@ for s in SUBSERVICES:
       {tags(s['audiences'])}
       <h2>{e(s['name'])} in the Kansas City metro</h2>
       {paras}
-      <div class="btn-row"><a class="btn btn--black" href="#quote">Request a Free Proposal {ICON['arrow']}</a><a class="btn btn--line" href="tel:{PHONE_TEL}">Call {PHONE}</a></div>
+      <div class="btn-row"><a class="btn btn--black" href="#quote">Request a free proposal {ICON['arrow']}</a><a class="btn btn--line" href="tel:{PHONE_TEL}">Call {PHONE}</a></div>
       {city_block}
     </div>
     <div class="sticky-col reveal reveal--right">
@@ -1008,40 +1069,46 @@ for s in SUBSERVICES:
     </div>
   </div>
 </section>
-""" + faq_section(s["faqs"], f"{e(s['name'])} FAQs", "Common questions") + f"""
-<section class="section section--tight">
-  <div class="container center">
-    <span class="eyebrow">More {c['short'].lower()} work</span>
-    <ul class="inline-links center-links">{siblings}<li><a href="{c['file']}">All {c['short'].lower()} services</a></li></ul>
+""" + (faq_section(s["faqs"], f"{e(s['name'])} FAQs", "Common questions") if s["faqs"] else "") + f"""
+<section class="section{'' if s['faqs'] else ' section--gray'}">
+  <div class="container">
+    <div class="sec-head sec-head--row reveal">
+      <div><span class="eyebrow">Related {c['short'].lower()} services</span><h2>Other {c['short'].lower()} work</h2></div>
+      <a class="btn btn--line btn--sm" href="{c['file']}">All {len(c['subs'])} {c['short'].lower()} services {ICON['arrow']}</a>
+    </div>
+    <div class="svc-grid">{related}
+    </div>
   </div>
 </section>
-""" + process_section() + quote_section(s["file"], f"Get a Free {e(s['name'])} Proposal")
+""" + process_section(gray=bool(s["faqs"])) + quote_section(s["file"], f"Get a free {e(s['name'])} proposal")
     page(s["file"], s["title"], s["desc"], s["file"], content,
          [("Services", "services.html"), (c["short"], c["file"]), (s["name"], s["file"])],
-         extra=[service_schema(s["name"], s["file"], s["desc"]), faq_schema(s["faqs"])], priority="0.8")
+         extra=[service_schema(s["name"], s["file"], s["desc"])] + ([faq_schema(s["faqs"])] if s["faqs"] else []), priority="0.8" if s["faqs"] else "0.6")
 
 # ---------------------------------------------------------------- COMMERCIAL / RESIDENTIAL
 why_warehouse = [
-    ("Concrete Designed For The Loads", "Dock approaches, dolly pads and slow-turning semis shove asphalt around and crack car-spec slabs. We spec truck lanes and dock aprons for the loads they actually carry, which is why our estimators ask about your truck counts before we talk numbers. Most of that concrete ends up 8 to 10 inches thick, over a base, drainage and slope built for it."),
-    ("Phased So Receiving Keeps Receiving", "We sequence pours and cure windows around your dock schedule so the facility keeps operating. A standard mix needs about a week before trucks go back on it; a faster-curing mix can cut that to two or three days when the schedule demands it."),
-    ("Multi-Year Phasing", "We break big scopes into phases across seasons and budget years: a written plan for what gets built when, so the spend fits your budget cycle and the property never stops working."),
-    ("One Contract, Excavation To Surface", "Site excavation, base, drainage, concrete and the asphalt drive lanes around it, all self-performed. No coordinating three vendors on one yard."),
-    ("Paperwork Already On File", "Fully licensed and insured, with the documentation cities require before a truck ever rolls. Certificates of insurance and vendor onboarding without the runaround."),
-    ("A Guarantee In Writing", "Every pour and every lift is backed by a one-year written warranty on labor and workmanship, and the estimator who priced the job answers for it."),
+    ("Concrete Designed For The Loads, Not The Parking Stalls", "Dock approaches, dolly pads, and slow-turning semis shove asphalt around and crack car-spec slabs. We spec truck lanes and dock aprons for the concentrated loads they actually carry, which is why our estimators ask about your truck counts before we talk numbers. Most of that concrete ends up 8 to 10 inches thick, over a base, drainage, and slope built for it."),
+    ("Phased So Receiving Keeps Receiving", "We sequence pours and cure windows around your dock schedule so the facility keeps operating while the work happens. A standard mix needs about a week before trucks go back on it, and a faster-curing mix can cut that to two or three days when the schedule demands it. The plan is part of the proposal, not a surprise on day one."),
+    ("Multi-Year Phasing For Large &amp; Ongoing Projects", "We specialize in breaking big scopes into phases across seasons and budget years: a written plan for what gets built when, so the spend fits your budget cycle and the property never stops working. Ongoing facility programs are welcome here, not an inconvenience."),
+    ("One Contract From Excavation To Surface", "Site excavation, base, drainage, concrete, and the asphalt drive lanes around it, all self-performed. No coordinating three vendors on one yard, and nobody pointing at another trade later."),
+    ("Municipal-Grade Paperwork, Already On File", "Fully licensed and insured, with the documentation cities require before a truck ever rolls. Certificates of insurance and vendor onboarding paperwork without the runaround."),
+    ("A Guarantee In Writing", "Every pour and every lift is backed by a one-year written warranty on labor and workmanship, and the estimator who priced the job is the one who answers for it. Calls returned the same or next business day."),
 ]
-who_for = [("Municipalities &amp; Public Work", "Public contracts across western Missouri and eastern Kansas. As prime contractor: curb and sidewalk work for the City of Leavenworth (2026), a Gardner Edgerton school district building (2026) and the City of Warrensburg (2025). Procurement-ready documentation and work that holds up to public scrutiny."),
+why_warehouse = [(sc(t), d) for t, d in why_warehouse]
+who_for = [("Municipalities &amp; Public Work", "Public contracts across western Missouri and eastern Kansas. As the prime contractor, we’ve taken on curb and sidewalk work for the City of Leavenworth (a large project in 2026), at a Gardner Edgerton school district building in 2026, and for the City of Warrensburg in 2025. Procurement-ready documentation, prevailing standards, and work that holds up to public scrutiny."),
            ("Property Managers &amp; HOAs", "Written proposals your budget cycle can use, multi-year phasing when the reserve plan calls for it, and scheduling that keeps residents and tenants moving while we work."),
-           ("General Contractors", "Flatwork, paving and sitework as a subcontractor GCs can stop worrying about: our own crews, real schedules and paperwork that clears your compliance desk. In 2026 we did all of the concrete on the City of Oak Grove’s street program.")]
-commercial_svcs = [s for s in SUBSERVICES if "Commercial" in s["audiences"] and "file" in s]
-commercial = page_hero("Commercial &amp; Industrial Paving", ['<a href="services.html">Services</a>', "Commercial &amp; Industrial"], "Built for properties that work for a living") + f"""
+           ("General Contractors", "Flatwork, paving, and sitework as a subcontractor GCs can stop worrying about: our own crews, real schedules, and paperwork that clears your compliance desk the first time. In 2026 we did all of the concrete on the City of Oak Grove’s street program under the paving contractor.")]
+who_for = [(sc(t), d) for t, d in who_for]
+commercial_svcs = [s for s in SUBSERVICES if "Commercial" in s["audiences"] and (s["faqs"] or s["slug"] in ("warehouse-industrial-floors", "private-roads", "ada-accessible-routes"))]
+commercial = page_hero("Commercial &amp; Industrial Paving", ['<a href="services.html">Services</a>', "Commercial &amp; Industrial"], "Warehouses, parking lots, municipal work, and property management. Heavy-duty specs, phased scheduling, and procurement-ready paperwork.") + f"""
 <section class="section">
   <div class="container">
-    <div class="center mx reveal">
+    <div class="sec-head reveal">
       <span class="eyebrow">Industrial concrete</span>
       <h2>Why warehouses choose us for concrete</h2>
       <p class="lead">Heavy-duty concrete and asphalt for warehouses, municipalities, property managers and general contractors across the Kansas City metro.</p>
     </div>
-    <div class="grid-3" style="margin-top:44px">""" + "".join(f"""
+    <div class="grid-3">""" + "".join(f"""
       <article class="card reveal"><span class="card__check">{ICON['check']}</span><h3>{t}</h3><p>{d}</p></article>""" for t, d in why_warehouse) + f"""
     </div>
     <p class="center reveal" style="margin:36px 0 0"><a class="btn btn--black" href="heavy-duty-concrete-paving-kansas-city.html">Heavy-duty concrete paving {ICON['arrow']}</a></p>
@@ -1050,11 +1117,11 @@ commercial = page_hero("Commercial &amp; Industrial Paving", ['<a href="services
 
 <section class="section section--dark">
   <div class="container">
-    <div class="center mx reveal">
+    <div class="sec-head reveal">
       <span class="eyebrow">Who we build for</span>
       <h2>Different properties, same standard</h2>
     </div>
-    <div class="grid-3" style="margin-top:44px">""" + "".join(f"""
+    <div class="grid-3">""" + "".join(f"""
       <article class="card reveal"><h3>{t}</h3><p>{d}</p></article>""" for t, d in who_for) + f"""
     </div>
   </div>
@@ -1062,7 +1129,7 @@ commercial = page_hero("Commercial &amp; Industrial Paving", ['<a href="services
 
 <section class="section section--gray">
   <div class="container">
-    <div class="center mx reveal">
+    <div class="sec-head reveal">
       <span class="eyebrow">Commercial services</span>
       <h2>Popular commercial work</h2>
     </div>
@@ -1070,8 +1137,8 @@ commercial = page_hero("Commercial &amp; Industrial Paving", ['<a href="services
     </div>
   </div>
 </section>
-""" + compare_section() + gallery(gray=True) + process_section(gray=False) + quote_section("commercial.html", "Walk the property with us",
-    f"Tell us what the property needs to do, and we’ll put the scope, the phasing and the full price in writing. Free, detailed, and built to survive your review process. Or call {PHONE} and ask for Wendell or Daniel.")
+""" + compare_section() + gallery(gray=True) + process_section(gray=False) + reviews_section() + quote_section("commercial.html", "Get a number you can budget against",
+    f"Walk the property with us. Tell us what it needs to do, and we’ll put the scope, the phasing and the full price in writing. Free, detailed, and built to survive your review process. Or call {PHONE} and ask for Wendell or Daniel.")
 page("commercial.html", "Commercial & Industrial Paving Kansas City | Warehouses, Lots, Municipal | Max Paving",
      "Heavy-duty concrete and asphalt for warehouses, municipalities, property managers and GCs across Kansas City. Phased scheduling, procurement-ready paperwork, written guarantee.",
      "commercial.html", commercial, [("Services", "services.html"), ("Commercial & Industrial", "commercial.html")], priority="0.8")
@@ -1082,26 +1149,27 @@ res_svcs = [("Concrete Driveways", "concrete-driveways", "New pours and full rep
             ("Asphalt Driveways", "asphalt-driveways", "The lower-upfront-cost option, done right: compacted base, proper thickness, clean edges."),
             ("Sidewalks &amp; Walkways", "concrete-sidewalks", "New walks, trip-hazard replacements, and the sections the city tagged for repair."),
             ("Pads &amp; Slabs", "concrete-pads", "HVAC pads, shed and garage slabs, patios and equipment pads, poured level and drained right."),
-            ("Repair &amp; Replacement", "concrete-repair-replacement", "Settled panels, spalled surfaces and cracked sections, removed and replaced joint to joint."),
+            ("Repair &amp; Replacement", "concrete-repair-replacement", "Settled panels, spalled surfaces, and cracked sections, removed and replaced joint to joint so the repair looks clean."),
             ("Exposed Aggregate &amp; Finishes", "exposed-aggregate-concrete", "Decorative finishes for driveways, walks and patios that hold up to KC winters.")]
 res_why = [("The Price Is In Writing", "A written proposal with the scope, materials and full number. If something unexpected turns up under your driveway, we talk before we bill."),
            ("Built Like Our Commercial Work", "Same crews, same mix standards, same compaction. Residential is where thin bases and weak mixes hide; ours don’t change when the job gets smaller."),
-           ("Licensed, Insured, Reachable", "Fully licensed and insured, and we answer the phone, including the follow-up call after the job is done."),
-           ("Your Yard Isn’t A Job Site For Long", "Forms out, spoils hauled, site raked, and the driveway usable on the schedule we gave you."),
-           ("A Guarantee In Writing", "A one-year written warranty on labor and workmanship. If something settles or cracks that shouldn’t within that year, we fix it.")]
+           ("Licensed, Insured, And Reachable", "Fully licensed and insured, and we answer the phone, including the follow-up call after the job is done."),
+           ("Your Yard Isn’t A Job Site For Long", "Cleanup is part of the work. Forms out, spoils hauled, site raked, and the driveway usable on the schedule we gave you."),
+           ("A Guarantee In Writing", "Every pour and every lift is backed by a one-year written warranty on labor and workmanship. If something settles or cracks that shouldn’t within that year, call us and we fix it.")]
+res_svcs = [(sc(t), g, d) for t, g, d in res_svcs]
+res_why = [(sc(t), d) for t, d in res_why]
 def res_card(t, slug, d):
     s = SUB_BY_SLUG[slug]
-    if "file" in s:
-        return f'<a class="svc-card svc-card--link reveal" href="{s["file"]}"><h3>{t}</h3><p>{d}</p><span class="svc-card__more">Learn more {ICON["arrow"]}</span></a>'
-    return f'<div class="svc-card reveal"><h3>{t}</h3><p>{d}</p></div>'
-residential = page_hero("Residential Paving", ['<a href="services.html">Services</a>', "Residential"], "The commercial crew, at your driveway") + f"""
+    return f'<a class="svc-card reveal" href="{s["file"]}"><h3>{t}</h3><p>{d}</p><span class="svc-card__foot"><small>Learn more</small>{ICON["arrow"]}</span></a>'
+residential = page_hero("Residential Paving", ['<a href="services.html">Services</a>', "Residential"], "Driveways, sidewalks, pads, and repair for Kansas City homeowners. Same crews, same materials, same written guarantee as our commercial work.") + f"""
 <section class="section">
   <div class="container split">
     <div class="reveal reveal--left">
       <span class="eyebrow">Small jobs, big-job standard</span>
       <h2>Your driveway gets the warehouse treatment</h2>
       <p>Max Paving started in 2014 doing small private residential driveways, and we never stopped taking them. The company grew into commercial contracts, but a homeowner&rsquo;s driveway still gets the same crews and the same attention as a warehouse truck lane.</p>
-      <p>That matters more than it sounds. Residential concrete and asphalt is where corners usually get cut, because a homeowner can&rsquo;t see a thin base or a weak mix until winter finds it. We build your driveway to the standard the commercial work demands, because it&rsquo;s the same people.</p>
+      <p>That matters more than it sounds. Residential concrete and asphalt is where corners usually get cut, because a homeowner can&rsquo;t see a thin base or a weak mix until winters find it. Our crews build your driveway with the same materials, the same compaction, and the same standard the commercial work demands, because they&rsquo;re the same people.</p>
+      <p>No commission salespeople, either. The person who walks your property and gives you the number is the estimator who answers for it.</p>
       {checklist(res_get)}
     </div>
     <div class="media media--tall media--accent reveal reveal--right"><img src="assets/img/SERVICES_Residential_Concrete_Driveways.IMG_3067_EDIT-copy-scaled.jpg" alt="New residential concrete driveway"></div>
@@ -1110,7 +1178,7 @@ residential = page_hero("Residential Paving", ['<a href="services.html">Services
 
 <section class="section section--gray">
   <div class="container">
-    <div class="center mx reveal">
+    <div class="sec-head reveal">
       <span class="eyebrow">What we do at home</span>
       <h2>Residential services</h2>
     </div>
@@ -1121,31 +1189,31 @@ residential = page_hero("Residential Paving", ['<a href="services.html">Services
 
 <section class="section">
   <div class="container">
-    <div class="center mx reveal">
+    <div class="sec-head reveal">
       <span class="eyebrow">Why homeowners choose us</span>
       <h2>Hired for the big jobs. Trusted with the small ones.</h2>
     </div>
-    <div class="grid-3" style="margin-top:44px">""" + "".join(f"""
+    <div class="grid-3">""" + "".join(f"""
       <article class="card reveal"><span class="card__check">{ICON['check']}</span><h3>{t}</h3><p>{d}</p></article>""" for t, d in res_why) + f"""
-      <article class="card card--yellow reveal"><h3>Concrete or asphalt?</h3><p>Both are good driveways when they&rsquo;re built right. Concrete costs more up front and lasts longer; asphalt costs less and needs more upkeep. It depends on your budget, how long you&rsquo;ll own the house and what&rsquo;s under the driveway now. We&rsquo;ll give you both numbers if you want the comparison.</p></article>
+      <article class="card card--yellow reveal"><h3>Concrete or asphalt?</h3><p>Both are good driveways when they&rsquo;re built right. Concrete costs more up front and lasts longer; asphalt costs less and needs more upkeep. The honest answer depends on your budget, how long you&rsquo;ll own the house, and what&rsquo;s under the driveway now. We&rsquo;ll give you both numbers if you want the comparison.</p></article>
     </div>
   </div>
 </section>
 """ + reviews_section() + process_section(gray=False) + quote_section("residential.html", "Get a real number",
-    f"Tell us about the project and we’ll come walk it, measure it, and put the price in writing. No pressure, no salespeople. Rather just talk? Call {PHONE}.")
+    f"Tell us about the project and we’ll come walk it, measure it, and put the price in writing. No pressure, no salespeople, and the proposal is yours to compare. Rather just talk? Call {PHONE}.")
 page("residential.html", "Residential Driveways, Sidewalks & Repair Kansas City | Max Paving",
      "Concrete and asphalt driveways, sidewalks, pads and repair for Kansas City homeowners, built by the same crews as our commercial work. Free written proposals, one-year guarantee.",
      "residential.html", residential, [("Services", "services.html"), ("Residential", "residential.html")], priority="0.8")
 
 # ---------------------------------------------------------------- COMMITMENT
-commitment = page_hero("Our Commitment", ["Commitment"], "Every project is our reputation") + f"""
+commitment = page_hero("Our Commitment", ["Commitment"], "Every project is our reputation. How we work, what you can expect, and the guarantee behind every pour and every lift.") + f"""
 <section class="section">
   <div class="container split">
     <div class="reveal reveal--left">
       <span class="eyebrow">Our commitment</span>
       <h2>A promise is a promise</h2>
       <p class="lead">From your free estimate to the finished product, our mission is to keep ours. Here&rsquo;s how we work, what you can expect, and the guarantee behind every pour and every lift.</p>
-      <a class="btn btn--black" href="#quote">Get a Proposal {ICON['arrow']}</a>
+      <a class="btn btn--black" href="#quote">Get a proposal {ICON['arrow']}</a>
     </div>
     <div class="media media--tall media--accent reveal reveal--right"><img src="assets/img/process.jpg" alt="Max Paving dump truck on site"></div>
   </div>
@@ -1153,11 +1221,11 @@ commitment = page_hero("Our Commitment", ["Commitment"], "Every project is our r
 
 <section class="section section--gray">
   <div class="container">
-    <div class="center mx reveal">
+    <div class="sec-head reveal">
       <span class="eyebrow">The Max difference</span>
       <h2>What we do that not everyone does</h2>
     </div>
-    <div class="grid-3" style="margin-top:44px">""" + "".join(f"""
+    <div class="grid-3">""" + "".join(f"""
       <article class="card reveal"><span class="card__step">0{i}</span><h3>{t}</h3><p>{d}</p></article>""" for i, (t, d) in enumerate(DIFFERENCE, 1)) + f"""
     </div>
   </div>
@@ -1185,14 +1253,14 @@ page("commitment.html", "Our Commitment: Process & Guarantee | Max Paving Kansas
 
 # ---------------------------------------------------------------- CAREERS
 trades = ["Heavy equipment operators", "Concrete finishers and form setters", "Asphalt laborers and rakers", "CDL drivers", "Experienced foremen"]
-careers = page_hero("Careers", ['<a href="about.html">About</a>', "Careers"], "Come build things that last") + f"""
+careers = page_hero("Careers", ['<a href="about.html">About</a>', "Careers"], "We&rsquo;re a family-owned crew, not a temp agency. We always want to hear from good people looking to further their career in this trade.") + f"""
 <section class="section">
   <div class="container split" style="align-items:start">
     <div class="prose reveal reveal--left">
       <span class="eyebrow">Working here</span>
       <h2>The work speaks. So do we.</h2>
       <p>Max Paving runs its own crews on its own equipment. The people we hire aren&rsquo;t handed off to a sub or shuffled between companies: you work for us, alongside the same crew, on projects across the Kansas City metro.</p>
-      <p>The work is concrete, asphalt and the excavation underneath both. Driveways to distribution centers, and the municipal jobs in between. It&rsquo;s outdoor trade work, busiest spring through fall, and at the end of a project you can drive past something that will outlast the truck you drove there.</p>
+      <p>The work is concrete, asphalt and the excavation underneath both. Driveways to distribution centers, and the municipal jobs in between. It&rsquo;s outdoor, seasonal-peaked trade work, busiest spring through fall, and at the end of a project you can drive past something that will outlast the truck you drove there.</p>
       <p>We always want to hear from good people looking to further their career, whether that&rsquo;s a laborer working toward finisher, a finisher working toward foreman, or an operator who wants more seat time on bigger work. If the crews are full the day you call, we&rsquo;ll say so, keep your name, and reach out when there&rsquo;s room.</p>
     </div>
     <div class="reveal reveal--right">
@@ -1226,7 +1294,7 @@ page("careers.html", "Careers | Crew Jobs at Max Paving Kansas City",
 def loc_list(state):
     return "".join(f'<li><a href="{l["file"]}">{e(l["place"])}</a></li>' if "file" in l else f"<li>{e(l['place'])}</li>" for l in LOCATIONS if l["state"] == state)
 
-locations = page_hero("Service Locations", ["Locations"], "Where we work in the KC metro") + f"""
+locations = page_hero("Service Locations", ["Locations"], "Family-owned concrete and asphalt contractor working both sides of the state line, anywhere within 100 miles of Grain Valley.") + f"""
 <section class="section">
   <div class="container split" style="align-items:start">
     <div class="reveal reveal--left">
@@ -1259,7 +1327,7 @@ for l in LOCATIONS:
     if "file" not in l:
         continue
     city = e(l["city"])
-    popular = "".join(f'<li><a href="{s["file"]}">{e(s["name"])}</a></li>' for s in SUBSERVICES if "file" in s)
+    popular = "".join(f'<li><a href="{s["file"]}">{e(s["name"])}</a></li>' for s in SUBSERVICES if s["faqs"])
     paras = "".join(f"<p>{e(p)}</p>" for p in l["paras"])
     faqs = [tuple(f) for f in l["faqs"]]
     spot = ""
@@ -1281,16 +1349,15 @@ for l in LOCATIONS:
 </section>"""
     nearby = "".join(f'<li><a href="{o["file"]}">{e(o["place"])}</a></li>' for o in LOCATIONS if "file" in o and o is not l and o["state"] == l["state"])
     content = page_hero(f"Concrete &amp; Asphalt in {e(l['place'])}", ['<a href="locations.html">Locations</a>', e(l["place"])],
-                        f"Serving {e(l['place'])} from Grain Valley, MO") + f"""
+                        f"Full-service concrete and asphalt work across {e(l['place'])} and the surrounding Kansas City metro. Free proposals, in-house crews, family owned since 2014.") + f"""
 <section class="section">
   <div class="container">
-    <div class="center mx reveal">
+    <div class="sec-head reveal">
       <span class="eyebrow">What we do in {city}</span>
       <h2>Concrete &amp; asphalt services for {city} properties</h2>
       <p class="lead">Whether you&rsquo;re a homeowner needing a new driveway, a property manager handling a parking lot, or a GC coordinating a commercial build, we handle every phase in-house, from excavation through finished surface.</p>
     </div>
-    <div class="grid-3" style="margin-top:44px">{category_cards()}
-    </div>
+    {category_cards()}
     <ul class="areas__list areas__list--center" style="margin-top:32px">{popular}</ul>
   </div>
 </section>
@@ -1326,7 +1393,7 @@ for l in LOCATIONS:
 
 # ---------------------------------------------------------------- CONTACT
 est = " &amp; ".join(f'<a href="mailto:{m}">{m}</a>' for _, m in ESTIMATORS)
-contact = page_hero("Contact Us", ["Contact"], "Request a free proposal") + f"""
+contact = page_hero("Contact Us", ["Contact"], "Free proposals for concrete or asphalt work in the Kansas City metro. Calls returned the same or next business day.") + f"""
 <section class="section" id="quote">
   <div class="container contact-grid">
     <div class="reveal">
@@ -1339,6 +1406,7 @@ contact = page_hero("Contact Us", ["Contact"], "Request a free proposal") + f"""
         <li><span class="ico">{ICON['pin']}</span><div><small>Office</small><a href="{MAPS}" target="_blank" rel="noopener">{ADDRESS[0]}<br>{ADDRESS[1]}, {ADDRESS[2]} {ADDRESS[3]}</a></div></li>
         <li><span class="ico">{ICON['clock']}</span><div><small>Hours</small><table class="hours"><tr><td>Monday &ndash; Friday</td><td>8:00 AM &ndash; 5:00 PM</td></tr><tr><td>Saturday</td><td>By appointment</td></tr><tr><td>Sunday</td><td>Closed</td></tr></table></div></li>
       </ul>
+      <p class="contact-links"><a class="link-arrow" href="{MAPS}" target="_blank" rel="noopener">Get directions {ICON['arrow']}</a></p>
       <div class="map"><iframe src="{MAP_EMBED}" title="Max Paving on Google Maps" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe></div>
     </div>
     <div class="reveal">{quote_form("contact.html", plain=True)}</div>
@@ -1389,7 +1457,7 @@ page("404.html", "Page not found | Max Paving", "The page you were looking for c
 <section class="section center">
   <div class="container mx">
     <p class="lead">Try the home page, browse <a class="link-under" href="services.html">our services</a>, or reach us directly at <a href="tel:{PHONE_TEL}">{PHONE}</a>.</p>
-    <a class="btn btn--yellow" href="index.html">Back to Home {ICON['arrow']}</a>
+    <a class="btn btn--yellow" href="index.html">Back to home {ICON['arrow']}</a>
   </div>
 </section>
 """)

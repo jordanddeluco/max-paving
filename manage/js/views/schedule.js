@@ -1,5 +1,6 @@
 /* Schedule: phases on a crew × day board (sold-work tray, drag or click to place, soft readiness gate, rain-day shift)
    and Tomorrow — the dispatch sheet for each crew plus the material orders to call in. */
+import { EVERYONE } from '../roles.js';
 import { $, $$, esc, num, money, fix, today, addDays, monday, weekday, shortDate, fmtDate, icon, badge, isWeekend, initials } from '../core.js';
 import { db, S, put, find, can } from '../store.js';
 import { act, onSubmit, hero, tabs, card, btn, linkBtn, f, formDrawer, closeDrawer, toast, ui, custName, crewName, printHtml } from '../ui.js';
@@ -10,7 +11,7 @@ import { openJob } from './jobs.js';
 
 export default {
   title: 'Schedule',
-  roles: ['owner', 'office', 'estimator', 'foreman', 'crew'],
+  roles: EVERYONE,
   badge: () => trayItems().length,
   render(r) { return r.parts[0] === 'tomorrow' ? tomorrow(r) : board(); },
 };
@@ -72,7 +73,7 @@ function board() {
         <strong>${warn.length ? icon('shield', 'warn-ico') : ''}${esc(j.number)} · ${esc(p.name)}</strong><small>${esc(custName(j.customerId))}${p.start < first ? ' · continued' : ''} · ${spanDays(p)}d${p.order ? ` · ${esc(p.order.status === 'Confirmed' ? 'material ✓' : 'material: ' + p.order.status.toLowerCase())}` : ''}</small>
       </button>`;
     }).join('');
-    return `<div class="sb__crew" style="--c:${c.color}"><strong>${esc(c.name)}</strong><small>${c.sub ? 'Striping, sealcoat & others' : `${crewMembers(c.id).length} people`}</small>${editable() && !c.sub ? `<button type="button" class="linkish" data-act="sb-rain" data-crew="${c.id}" title="Push this crew’s remaining work back one working day">Rain day →</button>` : ''}</div>
+    return `<div class="sb__crew" style="--c:${c.color}"><strong>${esc(c.name)}</strong><small>${c.sub ? 'Striping, sealcoat & others' : (n => `${n} ${n === 1 ? 'person' : 'people'}`)(crewMembers(c.id).length)}</small>${editable() && !c.sub ? `<button type="button" class="linkish" data-act="sb-rain" data-crew="${c.id}" title="Push this crew’s remaining work back one working day">Rain day →</button>` : ''}</div>
       <div class="sb__lane" style="--cols:${days.length};--rows:${Math.max(1, lanes.length)}">
         <div class="sb__cells">${days.map(d => `<div class="sb__cell${d === today() ? ' is-today' : ''}${placing ? ' is-target' : ''}" data-drop-crew="${c.id}" data-date="${d}" ${placing ? `data-act="sb-place" data-crew="${c.id}"` : ''}></div>`).join('')}</div>
         <div class="sb__bars">${bars}</div>
@@ -80,9 +81,9 @@ function board() {
   }).join('');
   const t = trayItems();
   return hero({
-    eyebrow: 'Build', title: 'Schedule',
+    title: 'Schedule',
     sub: editable() ? 'Drag phases from the tray onto a crew and day, or click one then click a day. Drag bars to move them — the length stays the same.' : 'Who is where. Ask the office to make changes.',
-    actions: `<div class="week-nav week-nav--hero"><button type="button" class="btn btn--outline btn--sm" data-act="sb-week" data-v="-7" aria-label="Previous week">‹</button><button type="button" class="btn btn--outline btn--sm" data-act="sb-week" data-v="0">Today</button><button type="button" class="btn btn--outline btn--sm" data-act="sb-week" data-v="7" aria-label="Next week">›</button><button type="button" class="btn btn--outline btn--sm" data-act="sb-span">${ui.twoWeeks ? '1 week' : '2 weeks'}</button></div>`,
+    actions: `<div class="week-nav week-nav--hero"><button type="button" class="btn btn--ghost btn--sm" data-act="sb-week" data-v="-7" aria-label="Previous week">‹</button><button type="button" class="btn btn--ghost btn--sm" data-act="sb-week" data-v="0">Today</button><button type="button" class="btn btn--ghost btn--sm" data-act="sb-week" data-v="7" aria-label="Next week">›</button><button type="button" class="btn btn--ghost btn--sm" data-act="sb-span">${ui.twoWeeks ? '1 week' : '2 weeks'}</button></div>`,
   }) + tabs(T(), 'board', 'schedule') + `<div class="page">
     ${editable() ? `<section class="tray${placing ? ' is-placing' : ''}">
       <div class="tray__head"><span class="eyebrow eyebrow--sm">Sold work to schedule</span><strong>${t.length ? `${t.length} phase${t.length === 1 ? '' : 's'} waiting` : 'Nothing waiting — every phase has a crew and date.'}</strong>
@@ -187,9 +188,9 @@ function tomorrow(r) {
     </section>`;
   };
   return hero({
-    eyebrow: 'Build · Dispatch', title: `${weekday(day)}, ${fmtDate(day)}`,
+    title: `${weekday(day)}, ${fmtDate(day)}`,
     sub: w ? `${w.short || ''} · ${w.high ?? '–'}°/${w.low ?? '–'}° · ${w.rain || 0}% rain — asphalt ${v.a.toLowerCase()}, concrete ${v.c.toLowerCase()}.` : 'Each crew’s sheet for the next working day, and the material orders to call in.',
-    actions: btn('Print sheets', 'disp-print', { kind: 'outline', ic: 'print' }) + `<a class="btn btn--outline btn--sm" href="#schedule/tomorrow?d=${addDays(day, -1)}">‹</a><a class="btn btn--outline btn--sm" href="#schedule/tomorrow?d=${addDays(day, 1)}">›</a>`,
+    actions: btn('Print sheets', 'disp-print', { kind: 'ghost', ic: 'print' }) + `<a class="btn btn--ghost btn--sm" href="#schedule/tomorrow?d=${addDays(day, -1)}">‹</a><a class="btn btn--ghost btn--sm" href="#schedule/tomorrow?d=${addDays(day, 1)}">›</a>`,
   }) + tabs(T(), 'tomorrow', 'schedule') + `<div class="page">
     ${moved.length ? `<p class="alert alert--bad">${icon('clock')} Orders that moved — call and re-confirm: ${moved.map(({ j, p }) => `<a href="#jobs/${j.id}/phases">${esc(p.order.supplier || 'supplier')} · ${esc(j.number)} → ${shortDate(p.order.moved)}</a>`).join(', ')}</p>` : ''}
     ${card(`Material orders for ${weekday(day)}`, orders.length ? `<table class="table table--plain"><thead><tr><th>Supplier</th><th>Job</th><th>What</th><th class="r">Qty</th><th>First load</th><th>Status</th><th></th></tr></thead><tbody>${orders.map(({ j, p }) => `<tr><td><strong>${esc(p.order.supplier || '—')}</strong></td><td>${esc(j.number)} · ${esc(p.name)}</td><td>${esc(p.order.product || '')}${p.order.pump ? ` · pump: ${esc(p.order.pump)}` : ''}</td><td class="r">${fix(p.order.qty, 0)} ${esc(p.order.unit)}</td><td>${esc(p.order.time || '')}</td><td>${badge(p.order.status === 'Confirmed' ? 'Go' : p.order.status === 'Not ordered' ? 'No' : 'Watch', p.order.status)}</td><td>${editable() && p.order.status !== 'Confirmed' ? btn(p.order.status === 'Not ordered' ? 'Placed' : 'Confirmed', 'disp-confirm', { kind: 'ghost', size: 'sm', attrs: `data-job="${j.id}" data-ph="${p.id}"` }) : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No material orders for this day.</p>', { eyebrow: 'Call the plants' })}

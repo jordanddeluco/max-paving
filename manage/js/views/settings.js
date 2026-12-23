@@ -4,20 +4,22 @@ import { db, S, put, find, can, saveSettings, api, clearSample, resetLocal, expo
 import { act, onSubmit, onChange, hero, tabs, card, btn, linkBtn, table, f, fieldHtml, formDrawer, openDrawer, closeDrawer, collect, validate, toast, confirmTwice, ui, download, csv, custName, staffName, crewName, stats } from '../ui.js';
 import { crewDayLabor, crewDayCost, costLine } from '../calc.js';
 import { resetWeather } from '../weather.js';
+import { ROLES, OFFICE } from '../roles.js';
 
 const TABS = () => [['company', 'Company & rules'], ['crews', 'Crews & rates'], ['costbook', 'Cost book'], ['assemblies', 'Assemblies'], ['proposals', 'Proposals'], S.mode === 'server' && can.users() && ['users', 'Users'], ['quickbooks', 'QuickBooks'], ['data', 'Data']];
 export default {
   title: 'Settings',
-  roles: ['owner', 'office'],
+  roles: OFFICE,
   render(r) {
-    const tab = r.parts[0] || 'company';
+    const tab = TABS().some(t => t && t[0] === r.parts[0]) ? r.parts[0] : 'company';
     const out = ({ company, crews, costbook, assemblies, proposals, users, quickbooks, data }[tab] || company)(r);
     return typeof out === 'string' ? { html: out } : out;
   },
 };
-const page = (tab, sub, body, actions = '') => hero({ eyebrow: 'Settings', title: TABS().find(t => t && t[0] === tab)[1], sub, actions }) + tabs(TABS(), tab, 'settings') + `<div class="page">${body}</div>`;
+const page = (tab, sub, body, actions = '') => hero({ title: (TABS().find(t => t && t[0] === tab) || ['', 'Settings'])[1], sub, actions }) + tabs(TABS(), tab, 'settings') + `<div class="page">${body}</div>`;
 const saveBtn = a => btn('Save changes', a, { ic: 'check' });
 const sField = (k, l, t = 'number', extra = {}) => fieldHtml({ ...f(k, l, t, extra) }, db.settings[k] ?? '');
+const gField = (k, l) => fieldHtml(f('g_' + k, l, 'number'), (db.settings.goals || {})[k] ?? '');
 function readInto(form, keys) { keys.forEach(k => { const el = form.elements[k]; if (!el) return; db.settings[k] = el.type === 'number' ? num(el.value) : el.type === 'checkbox' ? el.checked : el.value.trim(); }); }
 
 /* ---------------------------------------------------------------- company & rules */
@@ -27,6 +29,8 @@ function company() {
     <form data-submit="set-company" class="settings-grid">
       ${card('Company', `<div class="fields">${['name', 'phone', 'email', 'website'].map(k => fieldHtml(f('c_' + k, k[0].toUpperCase() + k.slice(1)), c[k] || '')).join('')}${fieldHtml(f('c_address', 'Address', 'text', { wide: true }), c.address || '')}</div>`)}
       ${card('Terms & follow-ups', `<div class="fields">${sField('warrantyMonths', 'Warranty (months)')}${sField('termsDays', 'Invoice terms (days)')}${sField('proposalValidDays', 'Proposals valid for (days)')}${sField('followUpDays', 'Remind me to follow up on proposals after (days)')}</div>`)}
+      ${card('Goals', `<p class="muted small">What the owner view measures against. The starting numbers are rough industry figures, so set your own.</p><div class="fields">${gField('revenue', 'Revenue for the year ($)')}${gField('marginPct', 'Gross margin (%)')}${gField('netPct', 'Net profit (%)')}${gField('closePct', 'Close rate (%)')}${gField('dso', 'Average days to get paid')}${gField('tonsPerHour', 'Tons per crew-hour')}</div>`)}
+      ${card('Employee locations', `<p class="muted small">Locations are recorded only while a person is clocked in, not on break, and has turned sharing on themselves. Missouri has a new law on tracking devices taking effect July 1, 2027, so have your attorney check your written notice first.</p><div class="fields">${sField('geofenceM', 'Counts as “on site” within (meters)')}${sField('trackDays', 'Delete location points after (days)')}</div>`)}
       ${card('Weather go / no-go', `<p class="muted small">Rules of thumb for the badges on Home and the Schedule. The project or city spec always governs.</p><div class="fields">${sField('asphaltMinF', 'Asphalt minimum air temp (°F)')}${sField('concreteMinF', 'Concrete minimum overnight low (°F)')}${sField('rainMaxPct', 'Rain chance that stops work (%)')}${sField('lat', 'Forecast latitude')}${sField('lon', 'Forecast longitude')}</div>`)}
       ${card('Time & payroll', `<div class="fields">${sField('otHours', 'Overtime after (hours per week)')}${fieldHtml(f('workSaturday', 'Crews work Saturdays (schedule + rain days)', 'check', { wide: true }), db.settings.workSaturday)}${fieldHtml(f('estimators', 'Estimators (comma-separated)', 'text', { wide: true }), db.settings.estimators.join(', '))}</div>`)}
       <div class="settings-grid__save">${saveBtn('set-save-company')}</div>
@@ -36,7 +40,9 @@ act({ 'set-save-company'(el) { el.closest('form').requestSubmit(); } });
 onSubmit({
   async 'set-company'(form) {
     ['name', 'phone', 'email', 'website', 'address'].forEach(k => { db.settings.company[k] = form.elements['c_' + k].value.trim(); });
-    readInto(form, ['warrantyMonths', 'termsDays', 'proposalValidDays', 'followUpDays', 'asphaltMinF', 'concreteMinF', 'rainMaxPct', 'lat', 'lon', 'otHours', 'workSaturday']);
+    readInto(form, ['warrantyMonths', 'termsDays', 'proposalValidDays', 'followUpDays', 'asphaltMinF', 'concreteMinF', 'rainMaxPct', 'lat', 'lon', 'otHours', 'workSaturday', 'geofenceM', 'trackDays']);
+    db.settings.trackDays = Math.min(365, Math.max(1, num(db.settings.trackDays) || 90));
+    ['revenue', 'marginPct', 'netPct', 'closePct', 'dso', 'tonsPerHour'].forEach(k => { db.settings.goals[k] = num(form.elements['g_' + k].value) || ''; });
     db.settings.estimators = form.elements.estimators.value.split(',').map(s => s.trim()).filter(Boolean);
     resetWeather(); await saveSettings(); ui.rerender(); toast('Settings saved.');
   },
@@ -203,7 +209,7 @@ function users() {
   if (S.mode !== 'server') return page('users', '', card('Logins need the server', '<p>Run the Max Paving server to give each person their own login. See Settings → Data.</p>'));
   return {
     html: page('users', 'Everyone who can sign in, and what they can see. Field roles never see prices or pay rates.', `<div id="users-box"><p class="muted">Loading…</p></div>
-      ${card('What each role can do', `<ul class="roles"><li><b>Owner</b> — everything, including logins and QuickBooks.</li><li><b>Office / admin</b> — everything except logins: billing, approvals, QuickBooks, settings.</li><li><b>Estimator</b> — sales, estimates, jobs and schedule. No pay rates or billing.</li><li><b>Foreman</b> — My day, crew clock, daily reports, schedule, equipment. No prices.</li><li><b>Crew</b> — clock in and out, see their own hours and schedule.</li></ul>`)}`, btn('Add login', 'user-new', { ic: 'plus' })),
+      ${card('What each role can do', `<ul class="roles">${Object.values(ROLES).map(r => `<li><b>${r.label}.</b> ${r.about}</li>`).join('')}</ul>`)}`, btn('Add login', 'user-new', { ic: 'plus' })),
     after() { loadUsers(); },
   };
 }

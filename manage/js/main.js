@@ -1,27 +1,26 @@
 /* Max Paving Manage — app shell: boot, sign-in, navigation, routing, event wiring. */
 import { $, $$, esc, icon, initials } from './core.js';
 import * as store from './store.js';
-import { S, can, role } from './store.js';
-import { actions, submits, inputs, changes, ui, act, onSubmit, toast, closeDrawer, drawerOpen, openDrawer, f, fieldHtml } from './ui.js';
+import { S, can } from './store.js';
+import { actions, submits, inputs, changes, ui, act, onSubmit, onChange, confirmTwice, toast, closeDrawer, drawerOpen, openDrawer, f, fieldHtml } from './ui.js';
 import { WX } from './weather.js';
-import home from './views/home.js';
+import home, { todayView } from './views/home.js';
+import map from './views/map.js';
 import sales from './views/sales.js';
 import estimates from './views/estimates.js';
+import production from './views/production.js';
 import jobs from './views/jobs.js';
 import schedule from './views/schedule.js';
 import crew from './views/crew.js';
 import billing from './views/billing.js';
 import office from './views/office.js';
 import settings from './views/settings.js';
+import { sidebar, strip, current } from './nav.js';
+import { ROLES } from './roles.js';
+import { fresh } from './biz.js';
+import { syncTracking } from './track.js';
 
-const VIEWS = { home, sales, estimates, jobs, schedule, crew, billing, office, settings };
-const NAV = [
-  ['', [['home', 'Home', 'home']]],
-  ['Sell', [['sales', 'Sales', 'inbox'], ['estimates', 'Estimates', 'file']]],
-  ['Build', [['jobs', 'Jobs', 'hammer'], ['schedule', 'Schedule', 'calendar'], ['crew', 'Crew & time', 'hardhat']]],
-  ['Office', [['billing', 'Billing', 'dollar'], ['office', 'Equipment & docs', 'building'], ['settings', 'Settings', 'gear']]],
-];
-const allowed = k => { const v = VIEWS[k]; return !v.roles || v.roles.includes(role()); };
+const VIEWS = { home, today: todayView, map, sales, estimates, production, jobs, schedule, crew, billing, office, settings };
 const view = $('#view');
 let cleanup = [];
 
@@ -31,35 +30,34 @@ export function route() {
   return { section: parts[0] || 'home', parts: parts.slice(1), q: new URLSearchParams(query || '') };
 }
 
+let live = null; // a screen that can redraw itself in place (the live map) when teammates' changes arrive
 function render() {
-  const r = route();
-  if (!VIEWS[r.section] || !allowed(r.section)) { location.hash = 'home'; return; }
+  const r = route(), here = current(r);
+  if (!VIEWS[r.section] || !here.item) { if (r.section === 'home') return; location.hash = 'home'; return; } // not a page this role has
   cleanup.forEach(fn => { try { fn(); } catch (e) { /* ignore */ } }); cleanup = [];
-  const v = VIEWS[r.section];
-  $('#nav').innerHTML = NAV.map(([group, items]) => {
-    const vis = items.filter(([k]) => allowed(k));
-    return vis.length ? `<div class="side__group">${group ? `<span>${group}</span>` : ''}${vis.map(([k, l, ic]) => `<a href="#${k}" class="side__link${k === r.section ? ' is-active' : ''}"${k === r.section ? ' aria-current="page"' : ''}>${icon(ic)}<span>${l}</span>${count(k)}</a>`).join('')}</div>` : '';
-  }).join('');
+  fresh();
+  const v = VIEWS[r.section], label = here.item[1] === 'Overview' ? here.dept.label : here.item[1];
+  $('#nav').innerHTML = sidebar(r);
   const out = v.render(r);
-  view.innerHTML = typeof out === 'string' ? out : out.html;
+  view.innerHTML = strip(r) + (typeof out === 'string' ? out : out.html);
+  live = (out && out.refresh) || null;
   if (out && out.after) { const c = out.after(); if (typeof c === 'function') cleanup.push(c); }
-  document.title = `${v.title || 'Manage'} · Max Paving`;
-  $('#top-title').textContent = v.title || '';
-  banner();
+  const on = $('.strip .is-active'); if (on) on.parentElement.scrollLeft = on.offsetLeft - 60;
+  document.title = `${label} · Max Paving`;
+  banner(); syncTracking();
 }
 ui.rerender = () => { const y = window.scrollY; render(); window.scrollTo(0, y); };
-const count = k => { const n = VIEWS[k].badge ? VIEWS[k].badge() : 0; return n ? `<em class="side__count">${n}</em>` : ''; };
 
 function banner() {
   const b = $('#banner');
-  if (store.db.meta.sample && can.settings()) b.innerHTML = `<div class="banner"><span><strong>You’re looking at sample data.</strong> Click around — then clear it in Settings → Data when you’re ready for real work.</span><a class="btn btn--black btn--sm" href="#settings/data">Clear sample data</a></div>`;
+  if (store.db.meta.sample && can.settings()) b.innerHTML = `<div class="banner"><span><strong>Sample data.</strong> These customers, jobs and dollars are made up so you can see how everything works.</span><span class="btn-row">${S.oldSample ? '<button type="button" class="btn btn--ghost btn--sm" data-act="data-refresh">Load the new sample</button>' : ''}<a class="btn btn--ghost btn--sm" href="#settings/data">Clear it</a></span></div>`;
   else b.innerHTML = '';
 }
 
 function topbar() {
   const u = S.user;
   $('#top-user').innerHTML = S.mode === 'local'
-    ? `<a class="mode-pill" href="#settings/data" title="Data is kept in this browser. Run the Max Paving server to share it with the team and connect QuickBooks.">${icon('link')}<span>Local mode</span></a>`
+    ? `<label class="viewas"><span>View as</span><select data-on-change="view-as" aria-label="View as">${Object.entries(ROLES).map(([k, r]) => `<option value="${k}"${store.viewingAs() === k ? ' selected' : ''}>${r.label}</option>`).join('')}</select></label><a class="mode-pill" href="#settings/data" title="Data is kept in this browser. Run the Max Paving server to share it with the team and connect QuickBooks.">${icon('link')}<span>Local mode</span></a>`
     : `<span class="sync-pill" id="sync-pill"></span>
        <div class="user-menu">
          <button type="button" class="user-menu__btn" data-act="user-menu" aria-expanded="false"><span class="avatar">${esc(initials(u.name))}</span><span class="user-menu__name">${esc(u.name)}<small>${esc(u.roleLabel || u.role)}</small></span></button>
@@ -78,20 +76,24 @@ function syncPill() {
 }
 
 /* ---------------------------------------------------------------- quick add */
+// [label, action, needs write access to]
 const QUICK = [
-  ['Lead', 'lead-new', 'sales'], ['Prospect', 'p-new', 'sales'], ['Estimate', 'est-new', 'estimates'], ['Job', 'job-new', 'jobs'],
-  ['Daily report', 'log-new', 'crew'], ['Time entry', 'time-new', 'crew'], ['Invoice', 'inv-new', 'billing'],
+  ['Lead', 'lead-new', 'leads'], ['Prospect', 'p-new', 'prospects'], ['Estimate', 'est-new', 'estimates'], ['Job', 'job-new', 'jobs'],
+  ['Daily report', 'log-new', 'logs'], ['Time entry', 'time-new', 'time'], ['Time off', 'off-new', 'timeoff'], ['Safety report', 'inc-new', 'incidents'],
+  ['Invoice', 'inv-new', 'invoices'], ['Bill', 'bill-new', 'bills'], ['Campaign', 'camp-new', 'campaigns'],
 ];
+onChange({ 'view-as'(el) { store.setViewAs(el.value); } });
 act({
+  'data-refresh'(el) { if (!confirmTwice(el, 'Click again: replaces what’s here')) return; store.resetLocal(); ui.rerender(); toast('New sample company loaded. Your old copy is kept in this browser.'); },
   'quick-add'(el) {
     const pop = el.nextElementSibling; pop.hidden = !pop.hidden; el.setAttribute('aria-expanded', String(!pop.hidden));
-    pop.innerHTML = QUICK.filter(([, a, v]) => allowed(v) && actions[a]).map(([l, a]) => `<button type="button" data-act="${a}">${icon('plus')}${l}</button>`).join('');
+    pop.innerHTML = QUICK.filter(([l, a, c]) => can.write(c) && actions[a] && !(a === 'time-new' && store.role() === 'crew')).map(([l, a]) => `<button type="button" data-act="${a}">${icon('plus')}${l}</button>`).join('');
   },
   'user-menu'(el) { const pop = el.nextElementSibling; pop.hidden = !pop.hidden; el.setAttribute('aria-expanded', String(!pop.hidden)); },
   'sign-out'() { store.logout(); },
   'change-password'() {
     openDrawer(`<form class="form" data-submit="password" novalidate>
-      <header class="form__head"><div><span class="eyebrow eyebrow--sm">Your account</span><h2>Change password</h2></div><button type="button" class="x x--lg" data-act="close" aria-label="Close">×</button></header>
+      <header class="form__head"><div><h2>Change password</h2></div><button type="button" class="x x--lg" data-act="close" aria-label="Close">×</button></header>
       <div class="form__body"><div class="fields">${fieldHtml(f('current', 'Current password', 'password', { wide: true }), '')}${fieldHtml(f('next', 'New password (10+ characters)', 'password', { wide: true }), '')}</div></div>
       <footer class="form__foot"><div class="form__actions"></div><button type="button" class="btn btn--ghost" data-act="close">Cancel</button><button type="submit" class="btn btn--yellow">Change password</button></footer></form>`);
   },
@@ -111,7 +113,7 @@ function authScreen(kind, err = '') {
     <div class="auth__card">
       <img src="img/logo-horizontal.jpg" alt="Max Paving" class="auth__logo" width="1050" height="248">
       ${kind === 'setup' ? `
-        <span class="eyebrow">First-time setup</span><h1>Create the owner login</h1>
+        <h1>Create the owner login</h1>
         <p class="muted">You’ll add the rest of the team in Settings → Users.</p>
         <form data-submit="setup" class="auth__form" novalidate>
           <label>Your name<input name="name" autocomplete="name" required></label>
@@ -121,7 +123,7 @@ function authScreen(kind, err = '') {
           <p class="auth__err">${esc(err)}</p>
           <button class="btn btn--yellow btn--block" type="submit">Create account</button>
         </form>` : `
-        <span class="eyebrow">Max Paving</span><h1>Sign in to Manage</h1>
+        <h1>Sign in to Manage</h1>
         <form data-submit="login" class="auth__form" novalidate>
           <label>Email<input name="email" type="email" autocomplete="username" required></label>
           <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
@@ -174,12 +176,14 @@ $('#menu-btn').addEventListener('click', () => setMenu(!document.body.classList.
 $('#scrim').addEventListener('click', () => setMenu(false));
 $('#side').addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
 
+const typing = () => view.contains(document.activeElement) && document.activeElement.matches('input:not([type=checkbox]), textarea');
 store.on((type, detail) => {
   if (type === 'error') toast(detail, 'bad');
   if (type === 'status') syncPill();
-  if (type === 'remote') { if (drawerOpen()) ui.stale = true; else ui.rerender(); }
+  if (type === 'role') { closeDrawer(); topbar(); if (location.hash && location.hash !== '#home') location.hash = 'home'; else { render(); window.scrollTo(0, 0); } }
+  if (type === 'remote') { if (live) { fresh(); live(); } else if (drawerOpen() || typing()) ui.stale = true; else ui.rerender(); }
 });
-WX.onLoad = () => { if (!drawerOpen() && ['home', 'schedule'].includes(route().section)) ui.rerender(); };
+WX.onLoad = () => { if (!drawerOpen() && ['home', 'today', 'schedule'].includes(route().section)) ui.rerender(); };
 
 /* ---------------------------------------------------------------- start */
 function start() {

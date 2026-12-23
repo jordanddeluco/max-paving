@@ -25,6 +25,7 @@
       toggle.setAttribute("aria-expanded", String(open));
       document.body.style.overflow = open ? "hidden" : "";
     });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && nav.classList.contains("is-open")) { toggle.click(); toggle.focus(); } });
     nav.querySelectorAll("a").forEach((a) =>
       a.addEventListener("click", () => {
         nav.classList.remove("is-open");
@@ -35,7 +36,7 @@
   }
 
   /* Reveal on scroll (children of grids get a stagger index) */
-  document.querySelectorAll(".grid-3, .grid-4, .values, .team, .faq__list, .areas__list, .checklist, .steps, .process, .gallery, .svc-grid").forEach((group) => {
+  document.querySelectorAll(".grid-3, .grid-4, .values, .team, .process, .gallery, .svc-grid, .panels, .bento, .people, .clients, .client-types").forEach((group) => {
     Array.from(group.children).forEach((el, i) => el.style.setProperty("--i", String(Math.min(i, 8))));
   });
   const reveals = document.querySelectorAll(".reveal");
@@ -67,7 +68,7 @@
       buttons.forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === target)));
       panels.forEach((p) => p.classList.toggle("is-active", p.id === target));
       if (scroll) {
-        const top = tabs.getBoundingClientRect().top + window.scrollY - 110;
+        const top = tabs.getBoundingClientRect().top + window.scrollY - 92;
         window.scrollTo({ top, behavior: "smooth" });
       }
     };

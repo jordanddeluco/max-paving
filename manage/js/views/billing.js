@@ -1,17 +1,20 @@
 /* Billing: invoices, payments, receivables aging, QuickBooks sync (server) or CSV export (local). */
 import { $, $$, esc, num, round, money, fix, today, addDays, fmtDate, daysUntil, icon, badge, uid, UNITS, CATS } from '../core.js';
 import { db, S, put, del, find, can, nextNumber, api, pull } from '../store.js';
+import { isOpenJob } from '../jobflow.js';
+import { wip } from '../biz.js';
 import { act, onSubmit, onInput, hero, card, kpi, btn, linkBtn, table, f, fieldHtml, formDrawer, closeDrawer, collect, validate, toast, confirmTwice, custName, jobLabel, ui, chips, filter, bar, stats, qbBadge, download, csv, printHtml } from '../ui.js';
 import { invBalance, invStatus, invTotal, jobInvoiced } from '../derive.js';
 import { pricedLines } from '../calc.js';
+import { overview, bills, profit, cash, payroll } from './accounting.js';
+import { OFFICE } from '../roles.js';
 
 export default {
-  title: 'Billing',
-  roles: ['owner', 'office'],
-  badge: () => db.invoices.filter(i => invStatus(i) === 'Overdue').length,
+  title: 'Accounting',
+  roles: OFFICE,
   render(r) {
-    const html = page();
-    const open = r.q.get('open');
+    const open = r.q.get('open'), tab = r.parts[0] || (open ? 'invoices' : 'overview');
+    const html = ({ overview, invoices: page, bills, profit, cash, payroll }[tab] || overview)(r);
     return { html, after: () => { if (open) setTimeout(() => openInvoice(open), 0); } };
   },
 };
@@ -34,19 +37,19 @@ function page() {
   const ag = aging(), owed = Object.values(ag).reduce((a, b) => a + b, 0), max = Math.max(1, ...Object.values(ag));
   const month = today().slice(0, 7);
   const billedMonth = db.invoices.filter(i => (i.issued || '').startsWith(month)).reduce((t, i) => t + num(i.amount), 0);
-  const unbilled = db.jobs.filter(j => j.status !== 'On hold').reduce((t, j) => t + Math.max(0, num(j.value) * num(j.pct) / 100 - jobInvoiced(j)), 0);
+  const unbilled = db.jobs.filter(j => isOpenJob(j)).reduce((t, j) => t + Math.max(0, -wip(j).overUnder), 0);
   return hero({
-    eyebrow: 'Office', title: 'Billing',
+    title: 'Invoices',
     sub: S.mode === 'server' && S.qboConfigured ? 'Invoices here go to QuickBooks with one click, and payments recorded in QuickBooks flow back automatically.' : 'Invoice from jobs, track who owes what, and hand the accounting to QuickBooks.',
-    actions: btn('New invoice', 'inv-new', { ic: 'plus' }) + (S.mode === 'server' && can.qbo() ? btn('Check QuickBooks for payments', 'qbo-pull', { kind: 'outline', ic: 'sync' }) : btn('QuickBooks CSV', 'inv-csv', { kind: 'outline' })),
+    actions: btn('New invoice', 'inv-new', { ic: 'plus' }) + (S.mode === 'server' && can.qbo() ? btn('Check QuickBooks for payments', 'qbo-pull', { kind: 'ghost', ic: 'sync' }) : btn('QuickBooks CSV', 'inv-csv', { kind: 'ghost' })),
   }) + `<div class="page">
     <section class="kpis">
       ${kpi('Owed to us', money(owed), `${db.invoices.filter(i => invBalance(i) > 0.005).length} open invoices`)}
       ${kpi('Overdue', money(owed - ag.Current), owed - ag.Current > 0 ? 'Follow up this week' : 'Nothing overdue', { tone: owed - ag.Current > 0 ? 'alert' : '' })}
       ${kpi('Billed this month', money(billedMonth))}
-      ${kpi('Earned, not billed', money(unbilled), 'Progress on open jobs not invoiced yet')}
+      ${kpi('Work not billed yet', money(unbilled), 'Progress on open jobs')}
     </section>
-    ${card('Receivables aging', `<div class="aging">${Object.entries(ag).map(([k, v]) => `<div class="aging__col${k !== 'Current' && v > 0 ? ' is-late' : ''}"><small>${k === 'Current' ? 'Not due' : k + ' days late'}</small><strong>${money(v)}</strong>${bar(v, max, k === 'Current' ? '' : 'bad')}</div>`).join('')}</div>`, { eyebrow: 'Who owes what' })}
+    ${card('Who owes us', `<div class="aging">${Object.entries(ag).map(([k, v]) => `<div class="aging__col${k !== 'Current' && v > 0 ? ' is-late' : ''}"><small>${k === 'Current' ? 'Not due' : k + ' days late'}</small><strong>${money(v)}</strong>${bar(v, max, k === 'Current' ? '' : 'bad')}</div>`).join('')}</div>`)}
     <div class="toolbar"><input class="search" type="search" placeholder="Search invoices…" value="${esc(st.q)}" data-on-input="search" data-key="invoices" aria-label="Search invoices">${chips('invoices', states, st.s, counts)}</div>
     ${table([
       { l: 'Invoice', v: i => `<strong>${esc(i.number)}</strong> ${qbBadge(i)}` },

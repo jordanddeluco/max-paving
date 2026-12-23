@@ -4,15 +4,17 @@
 import { $, $$, esc, num, round, money, fix, pct, today, addDays, fmtDate, shortDate, weekday, fmtTime, fmtHours, daysUntil, icon, badge, uid, CATS } from '../core.js';
 import { db, S, put, del, find, can, nextNumber, role } from '../store.js';
 import { act, onSubmit, onChange, onInput, hero, tabs, card, kpi, btn, linkBtn, table, f, fieldHtml, formDrawer, openDrawer, closeDrawer, collect, validate, toast, confirmTwice, custName, crewName, crewDot, staffName, jobLabel, ui, chips, filter, bar, stats, qbBadge, printHtml } from '../ui.js';
-import { jobActuals, costStatus, COST_KEYS } from '../calc.js';
+import { jobActuals, COST_KEYS } from '../calc.js';
 import { jobInvoiced, jobCollected, invStatus, invBalance, warrantyOf, warrantyStatus, estTotals } from '../derive.js';
 import { STAGES, PHASE_TYPES, stage, stageIndex, nextAction, gate, locateStatus, locateDates, earliest, phaseDigs, phaseOrderKind, contract, budgetTotal, approvedCOs, pendingCOs, closeoutItems, walkedThrough, phasesDone, syncSummary, messages, soldMissing, isOpenJob, addWorkdays, isWorkday } from '../jobflow.js';
 import { openInvoice } from './billing.js';
+import { EVERYONE } from '../roles.js';
+import { budgetHealth, jobCost, costByType, jobBills, billStatus, wip } from '../biz.js';
+import { locateJob } from './map.js';
 
 export default {
   title: 'Jobs',
-  roles: ['owner', 'office', 'estimator', 'foreman', 'crew'],
-  badge: () => db.jobs.filter(j => isOpenJob(j) && nextAction(j).tone === 'red').length,
+  roles: EVERYONE,
   render(r) { return r.parts[0] ? jobPage(r.parts[0], r.parts[1] || 'overview') : list(); },
 };
 const money_ = () => can.money();
@@ -28,7 +30,7 @@ function list() {
   const counts = Object.fromEntries(groups.map(g => [g, g === 'All' ? all.length : g === 'Open' ? all.filter(isOpenJob).length : all.filter(j => stage(j) === g).length]));
   const nextDate = j => (j.phases || []).filter(p => p.status !== 'Done' && p.start).map(p => p.start).sort()[0];
   return hero({
-    eyebrow: 'Build', title: 'Jobs', sub: 'Every sold job from “getting ready” to closed out — one next action each, so nothing falls through the cracks.',
+    title: 'Jobs', sub: 'Every sold job from “getting ready” to closed out — one next action each, so nothing falls through the cracks.',
     actions: can.write('jobs') ? btn('New job', 'job-new', { ic: 'plus' }) : '',
   }) + `<div class="page">
     <div class="toolbar"><input class="search" type="search" placeholder="Search jobs…" value="${esc(st.q)}" data-on-input="search" data-key="jobs" aria-label="Search jobs">${chips('jobs', groups.filter(g => counts[g] || ['Open', 'All'].includes(g)), st.s, counts)}</div>
@@ -38,7 +40,7 @@ function list() {
       { l: 'Next action', v: j => { const n = nextAction(j); return `<span class="next next--${tone(n.tone)}">${esc(n.text)}</span>`; } },
       { l: 'Next date', v: j => { const d = nextDate(j); return d ? `${weekday(d)} ${shortDate(d)}` : '<span class="muted">—</span>'; } },
       money_() && { l: 'Contract', r: true, v: j => money(contract(j)) + (pendingCOs(j).length ? `<small class="block txt-blue">+${money(pendingCOs(j).reduce((t, c) => t + num(c.amount), 0))} pending</small>` : '') },
-      money_() && { l: 'Budget', v: j => { const s = j.budget && costStatus(jobActuals(j, db, db.settings), { ...j.budget, total: budgetTotal(j) }, j.pct); return s && s.label !== 'No budget' ? `<span class="badge badge--${s.tone}">${s.label}</span>` : ''; } },
+      money_() && { l: 'Budget', v: j => { const s = budgetHealth(j); return s ? `<span class="badge badge--${s.tone}">${s.label}</span>` : ''; } },
     ].filter(Boolean), rows, { onRow: j => `data-act="job-open" data-id="${j.id}"`, emptyText: 'No jobs here.' })}
   </div>`;
 }
@@ -52,6 +54,7 @@ const JOB_FIELDS = () => [
   f('type', 'Work type', 'select', { o: [...CATS.filter(c => c !== 'General'), 'Mixed'], noBlank: true }),
   f('status', 'Status', 'select', { o: [['Active', 'Active'], ['On hold', 'On hold'], ['Cancelled', 'Cancelled'], ['Complete', 'Complete']], noBlank: true }),
   can.money() && f('value', 'Original contract value', 'money', { help: 'Approved change orders add to this.' }), f('pct', '% complete', 'number'),
+  can.money() && f('retainageHeld', 'Retainage held back', 'money', { help: 'What the customer keeps until final acceptance.' }),
   f('notes', 'Notes for the crew', 'textarea', { wide: true }),
 ].filter(Boolean);
 export function openJob(id, preset = {}) {
@@ -73,7 +76,9 @@ onSubmit({
     const v = collect(form, fields), prev = form.dataset.id ? find('jobs', form.dataset.id) : null;
     const type = { Asphalt: 'Asphalt paving', Concrete: 'Concrete flatwork', Excavation: 'Excavation & grading' }[v.type] || 'Other';
     const rec = syncSummary({ ...(prev || { id: uid(), phases: [{ id: uid(), type, name: type, crewId: (db.settings.crews.find(c => c.cat === v.type) || {}).id || '', start: '', end: '', days: 1, status: 'Planned', order: null, notes: '' }], site: {}, locate: { state: 'MO' }, permit: {}, changes: [], punch: [], closeout: {} }), ...v });
+    if (prev && prev.address !== rec.address) { rec.lat = ''; rec.lng = ''; }
     await put('jobs', rec); closeDrawer();
+    if (rec.address && !rec.lat) locateJob(rec); // puts it on the live map; quietly skipped when the address isn't found
     if (!prev) location.hash = `jobs/${rec.id}/phases`; else ui.rerender();
     toast('Job saved.');
   },
@@ -85,15 +90,16 @@ function jobPage(id, tab) {
   const j = find('jobs', id);
   if (!j) return hero({ title: 'Job not found', back: '#jobs' });
   const T = [['overview', 'Overview'], ['phases', `Phases & orders`], can.money() && ['changes', `Change orders${pendingCOs(j).length ? ` · ${pendingCOs(j).length}` : ''}`], ['closeout', 'Closeout'], can.money() && ['costs', 'Costs'], role() !== 'crew' && ['field', 'Field'], can.money() && ['billing', 'Billing']];
+  if (!T.some(x => x && x[0] === tab)) tab = 'overview'; // a tab this role doesn't have
   const mapUrl = j.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(j.address)}` : '';
   const body = { overview, phases, changes, closeout, costs, field, billing }[tab] || overview;
   return hero({
-    back: '#jobs', eyebrow: `${esc(j.number)} · ${stageBadge(j)}`, title: esc(j.name),
+    back: '#jobs', eyebrow: `${esc(j.number)} ${stageBadge(j)}`, title: esc(j.name),
     meta: `<span>${icon('users')}${esc(custName(j.customerId))}</span>${j.address ? `<a href="${mapUrl}" target="_blank" rel="noopener">${icon('map')}${esc(j.address)}</a>` : ''}${j.site && j.site.contact ? `<span>${icon('inbox')}${esc(j.site.contact)}${j.site.phone ? ' · ' + esc(j.site.phone) : ''}</span>` : ''}`,
     actions: [
-      can.write('logs') ? btn('Daily report', 'log-new', { kind: 'outline', ic: 'clipboard', attrs: `data-job="${j.id}"` }) : '',
-      can.money() ? btn('Invoice', 'job-invoice', { kind: 'outline', ic: 'dollar', attrs: `data-id="${j.id}"` }) : '',
-      can.write('jobs') ? btn('Edit', 'job-edit', { kind: 'outline', attrs: `data-id="${j.id}"` }) : '',
+      can.write('logs') ? btn('Daily report', 'log-new', { kind: 'ghost', ic: 'clipboard', attrs: `data-job="${j.id}"` }) : '',
+      can.money() ? btn('Invoice', 'job-invoice', { kind: 'ghost', ic: 'dollar', attrs: `data-id="${j.id}"` }) : '',
+      can.write('jobs') ? btn('Edit', 'job-edit', { kind: 'ghost', attrs: `data-id="${j.id}"` }) : '',
     ].join(''),
   }) + tabs(T, tab, `jobs/${id}`) + `<div class="page">${body(j)}</div>`;
 }
@@ -103,7 +109,7 @@ function healthStrip(j) {
   const upcoming = (j.phases || []).filter(p => p.status !== 'Done');
   const gates = upcoming.map(p => gate(j, p)), items = gates.flatMap(g => g.items), okCount = items.filter(i => i.ok || i.na).length;
   const late = upcoming.some(p => p.start && (p.end || p.start) < today());
-  const a = jobActuals(j, db, db.settings), b = j.budget ? { ...j.budget, total: budgetTotal(j) } : null, cs = b ? costStatus(a, b, j.pct) : null;
+  const cs = can.money() ? budgetHealth(j) : null;
   const billedPct = contract(j) ? jobInvoiced(j) / contract(j) : 0;
   return `<section class="health">
     <ol class="tracker">${STAGES.map((s, i) => `<li class="${i < si ? 'is-done' : i === si ? 'is-on' : ''}"><span></span><small>${esc(s)}</small></li>`).join('')}</ol>
@@ -111,7 +117,7 @@ function healthStrip(j) {
       <div class="next-box next-box--${tone(n.tone)}"><small>Next action</small><strong>${esc(n.text)}</strong></div>
       <div class="hchip${items.length && okCount < items.length ? ' is-warn' : ''}"><small>Ready</small><b>${items.length ? `${okCount}/${items.length}` : '—'}</b><span>checklist items</span></div>
       <div class="hchip${late ? ' is-bad' : ''}"><small>Schedule</small><b>${late ? 'Late' : upcoming.some(p => p.start) ? 'On track' : upcoming.length ? 'Not set' : 'Done'}</b><span>${upcoming.length} phase${upcoming.length === 1 ? '' : 's'} left</span></div>
-      ${can.money() ? `<div class="hchip${cs && cs.label === 'At risk' ? ' is-bad' : ''}"><small>Money</small><b>${cs && cs.label !== 'No budget' ? cs.label : '—'}</b><span>${pendingCOs(j).length ? `${money(pendingCOs(j).reduce((t, c) => t + num(c.amount), 0))} in pending COs` : `${money(contract(j))} contract`}</span></div>
+      ${can.money() ? `<div class="hchip${cs && cs.label === 'At risk' ? ' is-bad' : ''}"><small>Money</small><b>${cs ? cs.label : '—'}</b><span>${pendingCOs(j).length ? `${money(pendingCOs(j).reduce((t, c) => t + num(c.amount), 0))} in pending COs` : `${money(contract(j))} contract`}</span></div>
       <div class="hchip"><small>Billing</small><b>${pct(billedPct)} billed</b><span>${fix(j.pct, 0)}% complete</span></div>` : ''}
     </div>
   </section>`;
@@ -126,19 +132,19 @@ function overview(j) {
   const edit = can.write('jobs');
   return healthStrip(j) + `<div class="grid-2">
     <div class="stack">
-      ${card('Phases', `<ul class="phase-mini">${(j.phases || []).map(p => { const g = gate(j, p); return `<li><span class="dot" style="--c:${(db.settings.crews.find(c => c.id === p.crewId) || {}).color || '#9a9a96'}"></span><span><strong>${esc(p.name)}</strong><small>${esc(crewName(p.crewId))} · ${p.start ? `${weekday(p.start)} ${shortDate(p.start)}${p.end && p.end !== p.start ? '–' + shortDate(p.end) : ''}` : 'not scheduled'}</small></span>${p.status === 'Done' ? badge('Complete', 'Done') : g.ready ? badge('Go', 'Ready') : `<span class="badge badge--yellow" title="${esc(g.open.map(i => i.label).join(', '))}">${g.open.length} open</span>`}</li>`; }).join('')}</ul>${linkBtn('Phases & orders', `#jobs/${j.id}/phases`, { kind: 'ghost', size: 'sm' })}`, { eyebrow: 'What gets scheduled' })}
-      ${scope.length ? card('Scope', `<ul class="scope">${scope.map(l => `<li><span>${esc(l.desc)}</span><b>${fix(l.qty, 0)} ${esc(l.unit)}</b></li>`).join('')}</ul>${est ? `<a class="small" href="#estimates/${est.id}">Open ${esc(est.number)} →</a>` : ''}`, { eyebrow: 'From the estimate' }) : ''}
-      ${card('Customer messages', `<p class="muted small">Copy and text or email them — dates and the address fill in from the next phase.</p><div class="msgs">${messages(j, (j.phases || []).find(p => p.status !== 'Done')).map(([l, t], i) => `<button type="button" class="btn btn--ghost btn--sm" data-act="msg-copy" data-i="${i}">${icon('copy')}<span>${esc(l)}</span></button>`).join('')}</div>`, { eyebrow: 'Keep them in the loop' })}
+      ${card('Phases', `<ul class="phase-mini">${(j.phases || []).map(p => { const g = gate(j, p); return `<li><span class="dot" style="--c:${(db.settings.crews.find(c => c.id === p.crewId) || {}).color || '#9a9a96'}"></span><span><strong>${esc(p.name)}</strong><small>${esc(crewName(p.crewId))} · ${p.start ? `${weekday(p.start)} ${shortDate(p.start)}${p.end && p.end !== p.start ? '–' + shortDate(p.end) : ''}` : 'not scheduled'}</small></span>${p.status === 'Done' ? badge('Complete', 'Done') : g.ready ? badge('Go', 'Ready') : `<span class="badge badge--yellow" title="${esc(g.open.map(i => i.label).join(', '))}">${g.open.length} open</span>`}</li>`; }).join('')}</ul>${linkBtn('Phases & orders', `#jobs/${j.id}/phases`, { kind: 'ghost', size: 'sm' })}`)}
+      ${scope.length ? card('Scope', `<ul class="scope">${scope.map(l => `<li><span>${esc(l.desc)}</span><b>${fix(l.qty, 0)} ${esc(l.unit)}</b></li>`).join('')}</ul>${est ? `<a class="small" href="#estimates/${est.id}">Open ${esc(est.number)} →</a>` : ''}`) : ''}
+      ${card('Customer messages', `<p class="muted small">Copy and text or email them — dates and the address fill in from the next phase.</p><div class="msgs">${messages(j, (j.phases || []).find(p => p.status !== 'Done')).map(([l, t], i) => `<button type="button" class="btn btn--ghost btn--sm" data-act="msg-copy" data-i="${i}">${icon('copy')}<span>${esc(l)}</span></button>`).join('')}</div>`)}
     </div>
     <div class="stack">
-      ${card('Site packet', `<dl class="packet"><dt>Address</dt><dd>${esc(j.address || '—')}</dd><dt>On-site contact</dt><dd>${esc(si.contact || '—')}${si.phone ? ` · <a href="tel:${esc(si.phone.replace(/[^\d+]/g, ''))}">${esc(si.phone)}</a>` : ''}</dd><dt>Gate / access</dt><dd>${esc(si.gate || '—')}</dd><dt>Notes</dt><dd>${esc(si.notes || j.notes || '—')}</dd></dl>${edit ? btn('Edit site packet', 'site-edit', { kind: 'ghost', size: 'sm' }) : ''}`, { eyebrow: 'Everything the crew needs' })}
+      ${card('Site packet', `<dl class="packet"><dt>Address</dt><dd>${esc(j.address || '—')}</dd><dt>On-site contact</dt><dd>${esc(si.contact || '—')}${si.phone ? ` · <a href="tel:${esc(si.phone.replace(/[^\d+]/g, ''))}">${esc(si.phone)}</a>` : ''}</dd><dt>Gate / access</dt><dd>${esc(si.gate || '—')}</dd><dt>Notes</dt><dd>${esc(si.notes || j.notes || '—')}</dd></dl>${edit ? btn('Edit site packet', 'site-edit', { kind: 'ghost', size: 'sm' }) : ''}`)}
       ${card('811 & permits', `<div class="locate">
         <div class="locate__row"><span>811 locate</span>${loc.need ? `<span class="badge badge--${loc.tone}">${esc(loc.label)}</span>` : '<span class="badge badge--gray">No digging phases</span>'}</div>
         ${j.locate && j.locate.called ? `<small class="muted">${esc(j.locate.state || 'MO')} ticket ${esc(j.locate.ticket || '(number?)')} · called ${fmtDate(j.locate.called)} · legal dig ${ld ? fmtDate(ld.digReady) : ''} · start by ${ld ? fmtDate(ld.startBy) : ''}</small>` : ''}
         <div class="locate__row"><span>Permit / right-of-way</span>${pm.needed === 'yes' ? (pm.number ? `<span class="badge badge--green">#${esc(pm.number)}${pm.expires ? ' · exp ' + shortDate(pm.expires) : ''}</span>` : '<span class="badge badge--red">Number missing</span>') : pm.needed === 'no' ? '<span class="badge badge--gray">Not needed</span>' : '<span class="badge badge--yellow">Needed?</span>'}</div>
-      </div>${edit ? btn('Update 811 & permit', 'locate-edit', { kind: 'ghost', size: 'sm' }) : ''}<p class="muted small">Missouri: call at least ${num(db.settings.mo811Days) || 2} and no more than 10 working days ahead (RSMo 319.026). Kansas: 2 full working days, no more than 20 days ahead. Always check the dates on your ticket.</p>`, { eyebrow: 'Before anyone digs' })}
-      ${can.money() ? card('Contract', stats([['Original', money(j.value)], ['Change orders', money(approvedCOs(j).reduce((t, c) => t + num(c.amount), 0))], ['Contract now', money(contract(j))], ['Collected', money(jobCollected(j))]]), { eyebrow: 'Money' }) : ''}
-      ${w ? card('Warranty', `<p>${badge(warrantyStatus(j))} One-year workmanship warranty until <strong>${fmtDate(w)}</strong>.</p>`, { eyebrow: 'After completion' }) : ''}
+      </div>${edit ? btn('Update 811 & permit', 'locate-edit', { kind: 'ghost', size: 'sm' }) : ''}<p class="muted small">Missouri: call at least ${num(db.settings.mo811Days) || 2} and no more than 10 working days ahead (RSMo 319.026). Kansas: 2 full working days, no more than 20 days ahead. Always check the dates on your ticket.</p>`)}
+      ${can.money() ? card('Contract', stats([['Original', money(j.value)], ['Change orders', money(approvedCOs(j).reduce((t, c) => t + num(c.amount), 0))], ['Contract now', money(contract(j))], ['Collected', money(jobCollected(j))]])) : ''}
+      ${w ? card('Warranty', `<p>${badge(warrantyStatus(j))} One-year workmanship warranty until <strong>${fmtDate(w)}</strong>.</p>`) : ''}
     </div>
   </div>`;
 }
@@ -320,14 +326,14 @@ function closeout(j) {
     <div class="stack">
       ${card(`Punch list <small class="muted">${punch.filter(x => x.status !== 'Verified').length} open</small>`, `<ul class="punch">${punch.map(x => `<li class="is-${x.status.toLowerCase()}"><button type="button" class="punch__state" data-act="punch-next" data-id="${x.id}" title="Open → Fixed → Verified"${edit ? '' : ' disabled'}>${x.status === 'Open' ? '' : icon('check')}</button><span><strong>${esc(x.text)}</strong><small>${esc(x.status)}${x.who ? ' · ' + esc(staffName(x.who)) : ''}</small></span>${edit ? `<button type="button" class="x" data-act="punch-del" data-id="${x.id}" aria-label="Remove">×</button>` : ''}</li>`).join('') || '<li class="muted">No punch items.</li>'}</ul>
         ${edit ? `<form class="punch-add" data-submit="punch-add"><input name="text" placeholder="Add an item — e.g. low spot by the north drain" aria-label="Punch item"><select name="who" aria-label="Who fixes it"><option value="">Anyone</option>${db.staff.filter(s => s.crewId).map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select><button class="btn btn--black btn--sm" type="submit">Add</button></form>` : ''}
-        <p class="muted small">Click the circle to move an item Open → Fixed → Verified. The final walkthrough waits until everything is verified.</p>`, { eyebrow: 'Before the walkthrough' })}
+        <p class="muted small">Click the circle to move an item Open → Fixed → Verified. The final walkthrough waits until everything is verified.</p>`)}
       ${card('Final walkthrough', c.walkthroughOn ? `<p>${badge('Complete', 'Signed')} Walked with <b>${esc(c.walkthroughBy || 'the customer')}</b> on ${fmtDate(c.walkthroughOn)}.</p>${edit ? btn('Undo', 'walk-undo', { kind: 'ghost', size: 'sm' }) : ''}`
-        : `<p class="muted">Walk the finished work with the customer before the crew leaves; fix anything on the spot or add it to the punch list.</p>${edit ? `<form class="punch-add" data-submit="walk-sign"><input name="by" placeholder="Customer’s name (they sign)" aria-label="Customer name"><button class="btn btn--yellow btn--sm" type="submit"${punch.some(x => x.status !== 'Verified') ? ' disabled title="Verify the punch list first"' : ''}>Signed off</button></form>${btn('Print sign-off sheet', 'walk-print', { kind: 'ghost', size: 'sm', ic: 'print' })}` : ''}`, { eyebrow: 'Customer sign-off' })}
+        : `<p class="muted">Walk the finished work with the customer before the crew leaves; fix anything on the spot or add it to the punch list.</p>${edit ? `<form class="punch-add" data-submit="walk-sign"><input name="by" placeholder="Customer’s name (they sign)" aria-label="Customer name"><button class="btn btn--yellow btn--sm" type="submit"${punch.some(x => x.status !== 'Verified') ? ' disabled title="Verify the punch list first"' : ''}>Signed off</button></form>${btn('Print sign-off sheet', 'walk-print', { kind: 'ghost', size: 'sm', ic: 'print' })}` : ''}`)}
     </div>
     <div class="stack">
       ${card('Closeout checklist', `<ul class="closeout">${items.map(i => `<li class="${i.ok ? 'is-ok' : ''}">${i.manual && edit && !c.closedOn ? `<label><input type="checkbox" data-on-change="close-tick" data-k="${i.key}"${i.ok ? ' checked' : ''}> ${esc(i.label)}</label>` : `${icon(i.ok ? 'check' : 'clock')}<span>${esc(i.label)}</span>`}</li>`).join('')}</ul>
-        ${c.closedOn ? `<p>${badge('Complete', 'Closed')} on ${fmtDate(c.closedOn)}${c.closedBy ? ' by ' + esc(c.closedBy) : ''}.</p>${edit ? btn('Reopen', 'job-reopen', { kind: 'ghost', size: 'sm' }) : ''}` : edit ? `<div class="btn-row">${btn('Mark job closed', 'job-close', { ic: 'check', attrs: items.every(i => i.ok) ? '' : 'data-force="1"' })}</div>${items.every(i => i.ok) ? '' : '<p class="muted small">Some items are still open — closing anyway asks for a reason.</p>'}` : ''}`, { eyebrow: 'Done means done' })}
-      ${card('Keep-off & review messages', `<div class="msgs">${messages(j, (j.phases || []).slice(-1)[0]).slice(3).map(([l], i) => `<button type="button" class="btn btn--ghost btn--sm" data-act="msg-copy" data-i="${i + 3}">${icon('copy')}<span>${esc(l)}</span></button>`).join('')}</div>`, { eyebrow: 'After the work' })}
+        ${c.closedOn ? `<p>${badge('Complete', 'Closed')} on ${fmtDate(c.closedOn)}${c.closedBy ? ' by ' + esc(c.closedBy) : ''}.</p>${edit ? btn('Reopen', 'job-reopen', { kind: 'ghost', size: 'sm' }) : ''}` : edit ? `<div class="btn-row">${btn('Mark job closed', 'job-close', { ic: 'check', attrs: items.every(i => i.ok) ? '' : 'data-force="1"' })}</div>${items.every(i => i.ok) ? '' : '<p class="muted small">Some items are still open — closing anyway asks for a reason.</p>'}` : ''}`)}
+      ${card('Keep-off & review messages', `<div class="msgs">${messages(j, (j.phases || []).slice(-1)[0]).slice(3).map(([l], i) => `<button type="button" class="btn btn--ghost btn--sm" data-act="msg-copy" data-i="${i + 3}">${icon('copy')}<span>${esc(l)}</span></button>`).join('')}</div>`)}
     </div>
   </div>`;
 }
@@ -361,12 +367,12 @@ onChange({ 'close-tick'(el) { mutate(j => { j.closeout[el.dataset.k] = el.checke
 /* ---------------------------------------------------------------- costs */
 function costs(j) {
   if (!j.budget) return card('No budget yet', '<p>Jobs created from an accepted estimate carry its budget automatically. This one was added by hand — actual costs still add up below.</p>') + actualsOnly(j);
-  const a = jobActuals(j, db, db.settings), b = { ...j.budget, total: budgetTotal(j) }, st = costStatus(a, b, j.pct);
-  const c = contract(j), projMargin = c ? (c - st.projected) / c : 0, estMargin = c ? (c - b.total) / c : 0;
+  const a = actuals(j), b = { ...j.budget, total: budgetTotal(j) }, w = wip(j), st = budgetHealth(j) || { label: 'No budget', tone: 'gray' };
+  const c = contract(j), projMargin = w.margin == null ? 0 : w.margin, estMargin = c ? (c - b.total) / c : 0;
   const row = (label, bud, act_, unit = '$') => { const fmt = v => unit === '$' ? money(v) : `${fix(v, unit === 'CY' ? 1 : 0)} ${unit}`; const ratio = bud ? act_ / bud : 0; return `<tr><td>${label}</td><td class="r">${fmt(bud)}</td><td class="r">${fmt(act_)}</td><td>${bar(act_, Math.max(bud, act_) || 1, ratio > num(j.pct) / 100 + 0.1 ? 'bad' : '')}</td><td class="r">${bud ? Math.round(ratio * 100) + '%' : ''}</td></tr>`; };
   const coCost = approvedCOs(j).reduce((t, x) => t + num(x.cost), 0);
   return `<section class="kpis">
-      ${kpi('Status', `<span class="txt-${st.tone}">${st.label}</span>`, `Projected ${money(st.projected)} at ${fix(j.pct, 0)}% complete`)}
+      ${kpi('Status', `<span class="txt-${st.tone}">${st.label}</span>`, `Forecast ${money(w.forecast)} at ${fix(j.pct, 0)}% complete`)}
       ${kpi('Budget', money(b.total), `${pct(estMargin)} margin as bid${coCost ? ` · incl. ${money(coCost)} from COs` : ''}`)}
       ${kpi('Spent so far', money(a.total), `${b.total ? Math.round(a.total / b.total * 100) : 0}% of budget`)}
       ${kpi('Projected margin', pct(projMargin), projMargin < estMargin - 0.05 ? 'Below the bid margin' : 'In line with the bid', { tone: projMargin < estMargin - 0.05 ? 'alert' : '' })}
@@ -375,15 +381,22 @@ function costs(j) {
       ${COST_KEYS.filter(k => j.budget.cost[k] > 0.5 || a.cost[k] > 0.5).map(k => row(k, j.budget.cost[k], a.cost[k])).join('')}
       ${coCost ? row('Change orders', coCost, 0) : ''}
       <tr class="tr-total"><td>Total</td><td class="r">${money(b.total)}</td><td class="r">${money(a.total)}</td><td></td><td class="r">${b.total ? Math.round(a.total / b.total * 100) + '%' : ''}</td></tr>
-    </tbody></table></div>`, { eyebrow: 'Budget vs actual' })}
+    </tbody></table></div>`)}
+    ${billsCard(j)}
     ${card('Production', `<div class="table-scroll"><table class="table table--plain"><thead><tr><th>Quantity</th><th class="r">Estimated</th><th class="r">Actual</th><th></th><th class="r">Used</th></tr></thead><tbody>
       ${row('Man-hours', b.manHours, a.manHours, 'h')}${b.hmaTons || a.hmaTons ? row('Hot-mix', b.hmaTons, a.hmaTons, 't') : ''}${b.baseTons || a.baseTons ? row('Base rock', b.baseTons, a.baseTons, 't') : ''}${b.cy || a.cy ? row('Concrete', b.cy, a.cy, 'CY') : ''}${row('Truck hours', b.truckHrs, a.truckHrs, 'h')}
     </tbody></table></div>
-    <p class="muted small">Actuals: labor = clocked hours × pay rate + ${db.settings.burdenPct}% burden · materials = daily-report quantities × cost book · equipment = days on site × the crew’s equipment day rate. Bars turn red when use runs more than 10 points ahead of % complete.</p>`, { eyebrow: 'Estimated vs actual' })}`;
+    <p class="muted small">Labor is clocked hours × pay rate + ${db.settings.burdenPct}% burden. For materials, trucking and equipment the panel uses the larger of vendor bills and what the daily reports show, so nothing is counted twice. Bars turn red when use runs more than 10 points ahead of % complete.</p>`)}`;
+}
+// What the job has cost so far: vendor bills together with what the crew reported.
+const actuals = j => { const a = jobActuals(j, db, db.settings), t = costByType(j); COST_KEYS.forEach(k => { a.cost[k] = t[k] || 0; }); a.total = jobCost(j); return a; };
+function billsCard(j) {
+  const bs = jobBills(j.id).slice().sort((x, y) => (y.date || '').localeCompare(x.date || ''));
+  return card('Vendor bills', bs.length ? `<div class="table-scroll"><table class="table table--plain table--tight"><thead><tr><th>Vendor</th><th>Kind</th><th>Date</th><th class="r">Amount</th><th class="r">Status</th></tr></thead><tbody>${bs.map(b => `<tr data-act="bill-edit" data-id="${b.id}" tabindex="0"><td>${esc(b.vendor)}</td><td>${esc(b.costType || '')}</td><td>${fmtDate(b.date)}</td><td class="r">${money(b.amount)}</td><td class="r">${badge(billStatus(b))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No bills entered for this job yet.</p>', { right: btn('Add bill', 'bill-new', { kind: 'ghost', size: 'sm', ic: 'plus', attrs: `data-job="${j.id}"` }) });
 }
 function actualsOnly(j) {
-  const a = jobActuals(j, db, db.settings);
-  return card('Actual cost so far', stats([['Total', money(a.total)], ...COST_KEYS.filter(k => a.cost[k] > 0.5).map(k => [k, money(a.cost[k])]), ['Man-hours', fix(a.manHours, 0)]]), { eyebrow: 'From time & daily reports' });
+  const a = actuals(j);
+  return billsCard(j) + card('Actual cost so far', stats([['Total', money(a.total)], ...COST_KEYS.filter(k => a.cost[k] > 0.5).map(k => [k, money(a.cost[k])]), ['Man-hours', fix(a.manHours, 0)]]));
 }
 
 /* ---------------------------------------------------------------- field: reports + time */

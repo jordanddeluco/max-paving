@@ -1,19 +1,19 @@
 /* Sales: leads pipeline (board), prospects map (marketing), customers. */
-import { $, $$, esc, num, money, today, addDays, fmtDate, shortDate, daysUntil, inWords, icon, badge, pstat, uid,
+import { LOST_REASONS, $, $$, esc, num, money, today, addDays, fmtDate, shortDate, daysUntil, inWords, icon, badge, pstat, uid,
   SERVICES, PROPERTY_TYPES, CUSTOMER_TYPES, TIMELINES, LEAD_SOURCES, LEAD_STAGES, BUSINESS_TYPES, P_STATUSES, P_COLOR, P_SOURCES, P_METHODS } from '../core.js';
 import { db, S, put, del, find, can, nextNumber } from '../store.js';
 import { act, onSubmit, onInput, onChange, hero, tabs, card, kpi, btn, table, f, fieldHtml, formDrawer, openDrawer, closeDrawer, collect, validate, toast, confirmTwice, custName, jobLabel, ui, qbBadge, empty, stats } from '../ui.js';
 import { followDue, hasPin, invBalance, estTotals } from '../derive.js';
 import { openEstimateNew } from './estimates.js';
+import { overview, campaigns, repeat } from './marketing.js';
+import { SALES } from '../roles.js';
 
-const TABS = () => [['leads', 'Leads', db.leads.filter(l => l.status === 'New').length || ''], ['prospects', 'Prospects map', db.prospects.filter(followDue).length || ''], ['customers', 'Customers']];
 export default {
   title: 'Sales',
-  roles: ['owner', 'office', 'estimator'],
-  badge: () => db.leads.filter(l => l.status === 'New').length + db.prospects.filter(followDue).length,
+  roles: SALES,
   render(r) {
-    const tab = r.parts[0] || 'leads';
-    const out = ({ leads, prospects, customers }[tab] || leads)(r);
+    const tab = r.parts[0] || 'overview';
+    const out = ({ overview, leads, prospects, customers, campaigns, repeat }[tab] || overview)(r);
     const open = r.q.get('open');
     const after = () => {
       if (open) setTimeout(() => (tab === 'prospects' ? openProspect : tab === 'customers' ? openCustomer : openLead)(open), 0);
@@ -22,7 +22,7 @@ export default {
     return { html: (out.html || out), after };
   },
 };
-const page = (tab, h, body) => h + tabs(TABS(), tab, 'sales') + `<div class="page">${body}</div>`;
+const page = (tab, h, body) => h + `<div class="page">${body}</div>`;
 
 /* ---------------------------------------------------------------- leads: pipeline board */
 function leads() {
@@ -30,14 +30,15 @@ function leads() {
   const showClosed = (ui.filters.leads || {}).closed;
   const stages = showClosed ? LEAD_STAGES : LEAD_STAGES.filter(s => s !== 'Lost');
   const col = s => {
-    const ls = db.leads.filter(l => l.status === s).sort((a, b) => (b.created || '').localeCompare(a.created || ''));
+    const cut = addDays(today(), -60); // closed leads stay in the numbers; the board only shows recent ones
+    const ls = db.leads.filter(l => l.status === s && (!['Won', 'Lost'].includes(s) || (l.closedOn || l.created || '') >= cut)).sort((a, b) => (b.created || '').localeCompare(a.created || ''));
     return `<section class="kcol" data-stage="${esc(s)}" data-drop="lead">
-      <header><span>${esc(s)}</span><em>${ls.length}</em></header>
+      <header><span>${esc(s)}${['Won', 'Lost'].includes(s) ? ' <small>last 60 days</small>' : ''}</span><em>${ls.length}</em></header>
       <div class="kcol__cards">${ls.map(leadCard).join('') || '<p class="kcol__empty">Drop a lead here</p>'}</div>
     </section>`;
   };
   return page('leads', hero({
-    eyebrow: 'Sales', title: 'Leads',
+    title: 'Leads',
     sub: 'Every quote request, from first call to signed proposal. Drag a card to move it along.',
     actions: btn('New lead', 'lead-new', { ic: 'plus' }),
   }), `<div class="toolbar"><input class="search" type="search" placeholder="Search leads…" value="${esc(q)}" data-on-input="lead-search" aria-label="Search leads">
@@ -78,6 +79,8 @@ const LEAD_FIELDS = () => [
   f('timeline', 'Timeline', 'select', { o: TIMELINES }), f('source', 'Source', 'select', { o: LEAD_SOURCES }),
   f('assignedTo', 'Estimator', 'select', { o: () => db.settings.estimators }), f('siteVisit', 'Site visit', 'date'),
   f('status', 'Stage', 'select', { o: LEAD_STAGES, noBlank: true, def: 'New' }), f('created', 'Received', 'date', { def: today }),
+  f('campaignId', 'Campaign', 'select', { o: () => db.campaigns.map(c => [c.id, c.name]), blank: 'None', help: 'The mailer, sign or ad that brought them in' }),
+  f('lostReason', 'If lost, why', 'select', { o: LOST_REASONS }),
   f('notes', 'Notes', 'textarea', { wide: true }),
 ];
 function openLead(id) {
@@ -123,7 +126,7 @@ function customers() {
   const billed = c => db.invoices.filter(i => i.customerId === c.id).reduce((s, i) => s + num(i.amount), 0);
   const owed = c => db.invoices.filter(i => i.customerId === c.id).reduce((s, i) => s + Math.max(0, invBalance(i)), 0);
   return page('customers', hero({
-    eyebrow: 'Sales', title: 'Customers', sub: 'Property owners, managers, GCs, cities and homeowners — with their jobs, proposals and balances.',
+    title: 'Customers', sub: 'Property owners, managers, GCs, cities and homeowners — with their jobs, proposals and balances.',
     actions: btn('New customer', 'cust-new', { ic: 'plus' }),
   }), `<div class="toolbar"><input class="search" type="search" placeholder="Search customers…" data-on-input="search" data-key="customers" aria-label="Search customers"></div>` + table([
     { l: 'Customer', v: c => `<strong>${esc(c.name)}</strong> ${qbBadge(c)}<small class="muted block">${esc(c.contact || '')}</small>`, text: c => c.name + ' ' + (c.contact || '') },
@@ -186,14 +189,14 @@ function prospects() {
   const types = [...new Set([...BUSINESS_TYPES, ...all.map(p => p.businessType).filter(Boolean)])];
   return {
     html: page('prospects', hero({
-      eyebrow: 'Sales · Marketing', title: 'Prospects map', sub: 'Businesses you want to win. Add them as you find them, work them from the map, and turn the interested ones into leads.',
+      title: 'Prospects map', sub: 'Businesses you want to win. Add them as you find them, work them from the map, and turn the interested ones into leads.',
       actions: btn('Add prospect', 'p-new', { ic: 'plus' }),
     }), `
       <section class="kpis kpis--4">
         ${kpi('Prospects', all.length, `${all.filter(hasPin).length} pinned on the map`)}
         ${kpi('Not contacted yet', n('Not contacted'), 'Ready for a first call')}
         ${kpi('Interested', n('Interested'), `${money(all.filter(p => p.status === 'Interested').reduce((s, p) => s + num(p.estValue), 0))} in possible work`)}
-        ${kpi('Follow-ups due', due, `${n('Converted')} turned into leads`, { tone: due ? 'alert' : '' })}
+        ${kpi('Follow-ups due', due, due ? 'Call these today' : `${n('Converted')} turned into leads`, { tone: due ? 'alert' : '' })}
       </section>
       <div class="toolbar">
         <input class="search" type="search" placeholder="Search company, contact, city…" value="${esc(mk.q)}" data-on-input="mk-q" aria-label="Search prospects">

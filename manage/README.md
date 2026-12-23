@@ -1,15 +1,17 @@
 # Max Paving — Manage panel
 
-The back office for Max Paving (planned for `manage.maxpavingkc.com`). It covers:
-- sales and marketing;
-- estimating;
-- scheduling;
-- crew time;
-- daily reports;
-- job costing;
-- billing.
+The back office for Max Paving (planned for `manage.maxpavingkc.com`). The menu follows the business:
 
-Accounting stays in **QuickBooks Online**, and the panel connects to it.
+| Department | What's in it |
+|---|---|
+| **Owner view, Today, Live map** | The whole company at a glance, what needs doing today, and where people and jobs are |
+| **Sales & marketing** | Overview, leads, estimates, customers, prospects map, campaigns, repeat work |
+| **Production** | Overview, jobs, schedule, daily reports, equipment, warranties |
+| **Employees** | Overview, time clock, timesheets, people, time off, safety |
+| **Accounting** | Overview (profit and loss), invoices, bills, job profit, cash flow, payroll |
+| **Admin** | Company documents, settings |
+
+**QuickBooks Online** stays the official books. The panel connects to it, and its profit figures are for running the company, not for taxes.
 
 It is plain HTML, CSS and JavaScript modules with no build step, styled to match maxpavingkc.com.
 
@@ -19,7 +21,7 @@ It is plain HTML, CSS and JavaScript modules with no build step, styled to match
 |---|---|---|
 | How | Open `manage/` from any static server (e.g. `python -m http.server` in the repo, then `/manage/`) | `node manage/server/server.mjs` (Node 18+, no installs) |
 | Data | This browser only | One shared copy on the server, synced to everyone within 20 s |
-| Logins & roles | — | Owner, Office, Estimator, Foreman, Crew |
+| Logins & roles | — | Owner, General manager, Office, Estimator, Foreman, Crew |
 | QuickBooks | CSV exports | Live: customers, estimates, invoices, approved time out; payments in |
 
 The panel detects which mode it's in automatically. The GitHub Pages copy runs in local mode as a demo with sample data.
@@ -55,21 +57,22 @@ Tokens are encrypted at rest. Intuit rotates the refresh token, and the server a
 
 The research behind these choices is summarised at the bottom.
 
-**Home**
-- Office roles see today's crews with clock-in counts, the key numbers (proposals out, won, backlog, owed), the 7-day paving weather, and a needs-attention queue.
-- The needs-attention queue lists only what needs action:
-  - leads to call, site visits, proposals due a follow-up;
-  - accepted estimates without a job, sold work not on the schedule;
-  - jobs to invoice, time to approve, forgotten clock-outs;
-  - missing daily reports, jobs over budget;
-  - expiring insurance, certifications and equipment service;
-  - warranty check-ins.
-- **Foremen and crew** instead get *My day*: today's job with a directions link, the scope, planned materials and the crew clock. Field roles never see prices or pay rates.
+**Owner view** (owner and general manager)
+- Revenue, gross margin, net profit, signed work left, money owed and cash on hand, for the month, quarter, year or last 12 months, each against the same time last year and your goals.
+- Map of crews and jobs, who is on the clock, revenue and profit by month, what needs attention, a summary of each department, job profit from the lowest up, and who owes money. Prints as a one-page summary.
+- **Today** is the office's screen: crews and clock-ins, paving weather and the full needs-attention list.
+- **Foremen and crew** get *My day* instead: today's job with directions, planned materials, the time clock, breaks, location sharing and time off. They never see prices or pay.
 
-**Sales**
-- Lead pipeline board you can drag cards across.
-- Prospects map: Marketing, with the 4-step add flow and contact log.
-- Customers, with history and balances.
+**Live map**
+- Open jobs and everyone on the clock, with "on site", "on the road", "on break" or "not sharing", and when each phone was last seen. Trails for today, and an aerial view.
+- A job lands on the map from its address, or you can place it by hand.
+
+**Sales & marketing**
+- Lead board you can drag cards across, with a reason recorded for lost jobs. Won and lost show the last 60 days.
+- Close rate, average job, how fast leads are called back, and results by source, service and estimator.
+- Campaigns: what each mailer, sign or ad cost and the work it brought in.
+- Repeat work: finished jobs due for upkeep, and customers not heard from in a year.
+- Prospects map with the add flow and contact log. Customers with history and balances.
 
 **Estimates** — four steps, each on its own screen:
 1. **Takeoff.** Start from a job-type template (commercial mill & overlay, patch & base repair, new lot, residential driveway, concrete flatwork/curb/ADA, dumpster pad, excavation), a past estimate, or blank.
@@ -111,7 +114,7 @@ The research behind these choices is summarised at the bottom.
   Each phase also carries its **material order**: supplier, mix, tons/CY, first load, trucks or pump, status, confirmation #. Striping can't be booked until the paving has cured (14 days, adjustable).
 - **Change orders:** extra work found in the field (from the daily report) or added by the office, priced, then approved in writing. Approved ones raise the contract and the budget, and pending ones hold up the final invoice. Printable for signature.
 - **Closeout:** punch list (Open → Fixed → Verified); final walkthrough sign-off with a printable sheet; closeout checklist (final invoice, paid, no pending COs, lien waivers, permit final, warranty letter, photos, review request).
-- **Costs:** budget vs actual by cost type and production, including change-order cost. Flagged *At risk* at 110% projected.
+- **Costs:** budget vs actual by cost type and production, including change-order cost. Includes vendor bills. Flagged *At risk* when the forecast passes 110% of budget.
 - **Field:** that job's daily reports and time.
 - **Billing.**
 
@@ -134,24 +137,50 @@ The research behind these choices is summarised at the bottom.
   - four yes/no checks: injury, delay, visitor, extra work (a description of the extra work becomes a pending change order for the office to price);
   - which phase, and "this phase is finished" (which moves the job toward punch & walkthrough);
   - foreman signature; printable.
-- People list with certifications and expiry dates.
+- Unpaid breaks from the phone, counted into the hours.
+- **People:** a page for each person with job details, pay (office only), licenses and training, gear and vehicle, hours by job, time off, safety, and a paperwork checklist. Don't store Social Security, bank or medical details here.
+- **Time off:** requests from the phone, approvals, and who's out for the next four weeks.
+- **Safety:** toolbox talks, near misses, injuries and damage, each with a follow-up date.
 
-**Billing**
-- Invoices from jobs: progress %, remaining balance, or full scope lines.
-- Payments and receivables aging.
-- QuickBooks sync, or CSV.
+**Accounting**
+- Profit and loss by month, with overhead by category.
+- Invoices from jobs (progress %, remaining balance, or full scope lines), payments, retainage and who owes what.
+- Bills: vendor bills go to a job or to overhead. Enter the plant's tons and Production compares them with what the crew reported.
+- Job profit: cost so far, forecast, and whether you've billed ahead of the work or behind it.
+- Cash flow: a 13-week forecast from open invoices, scheduled work, bills, pay and usual overhead. Type in the bank balance to start it.
+- Payroll: approved hours and estimated gross pay to download. It does not run payroll.
 
-**Equipment & docs**
-- Equipment hours and service status.
-- Compliance documents: COIs, licenses, bonds, vendor registrations.
+**Production overview, equipment and documents**
+- Today's scoreboard, jobs by stage, tons per crew-hour, margin by kind of work, missing daily reports.
+- Equipment hours and service status. Company documents: COIs, licenses, bonds, vendor registrations.
 - Warranty tracker for the one-year workmanship warranty.
 
 **Settings**
-- Company and rules (weather, terms, warranty, overtime).
+- Company and rules (goals, employee locations, weather, terms, warranty, overtime).
 - **Crew rates**, which drive estimate labor and equipment.
 - **Cost book**: your unit costs.
 - **Assemblies** and estimating defaults.
 - Users, QuickBooks, and data (backup / import / clear sample).
+
+## Employee locations
+
+- Recorded only when all of these are true: the person turned sharing on for themselves, they are clocked in, they are not on a break, and the panel is open on their phone. The server refuses anything else, and the office can't turn sharing on for someone.
+- **A web page can't track a locked phone or one with the panel closed.** The map therefore shows "last seen". Continuous tracking needs a phone app, or a GPS unit in each truck. Those could feed the same map later.
+- It needs server mode over HTTPS. The demo in local mode shows made-up positions.
+- Owner, manager and office see everyone. A foreman or crew member sees only their own points.
+- Points are deleted after 90 days (Settings).
+- Give each person a written notice and get a signature before turning this on. Missouri has a new law on tracking devices, RSMo 565.260, taking effect July 1, 2027. Have an attorney review the notice.
+
+## Who sees what
+
+The table in `js/roles.js` and the one in `server/server.mjs` must match. The server enforces it.
+
+- **Owner:** everything, including logins. **General manager:** the same, without logins. **Office:** everything except the owner view and logins.
+- **Estimator:** sales, jobs and the schedule. No accounting, pay or locations.
+- **Foreman:** crew clock, daily reports, equipment and safety. No prices.
+- **Crew:** their own time, time off and the schedule.
+
+In local mode, **View as** in the top bar previews each role.
 
 ## Files
 ```
@@ -161,7 +190,11 @@ manage/
   js/store.js                   local/server data store and sync
   js/calc.js                    estimating engine, job costing, overtime
   js/derive.js                  balances, statuses, the needs-attention queue
-  js/seed.js                    default cost book / crews / assemblies + sample company
+  js/biz.js                     profit, job forecasts, cash, sales and crew numbers (one place)
+  js/charts.js                  the charts
+  js/nav.js, js/roles.js        the menu, and who can use what
+  js/track.js                   location sharing on the phone
+  js/seed.js, seed-history.js   default cost book / crews / assemblies + sample company
   js/ui.js, js/core.js          shared UI and helpers
   js/weather.js                 National Weather Service forecast + go/no-go rules
   js/views/*.js                 one file per section
@@ -183,11 +216,21 @@ manage/
   - customer e-sign links and texting;
   - pulling website quote-form submissions straight into Leads.
 
+## Record keeping to confirm with your accountant or attorney
+- Payroll and time records: 3 years.
+- I-9: the later of 3 years after hire or 1 year after leaving.
+- CDL driver files: while employed plus 3 years.
+- Missouri public works: OSHA 10 within 60 days on site. Certified payroll applies to projects over $75,000.
+
 ## Research behind it
+
+**Starting goals** (gross margin 20%, net 7%, close rate 30%, paid in 45 days) come from general industry articles that vary a lot: gross 15–25%, net about 6–7%, overhead 8–15%, close rate around 25% on private work and 10% on public, about 55 days to get paid. Treat them as placeholders and set your own in Settings.
 
 The design borrows from:
 - **Paving tools:** OneCrew, Bitumio, SiteRecon / Go iPave, HCSS HeavyBid and HeavyJob, LMN.
-- **Field-service and time tools:** Jobber, ServiceTitan, busybusy, ClockShark, QuickBooks Time, Raken, Procore.
+- **Plant and truck tools:** Command Alkon, FleetWatcher.
+- **Field-service and time tools:** Jobber, ServiceTitan, Workyard, Knowify, FieldCamp, busybusy, ClockShark, QuickBooks Time, Raken, Procore.
+- **Employee records:** BambooHR.
 
 What it borrows:
 - assemblies driven by measured quantities;
@@ -198,6 +241,9 @@ What it borrows:
 - prefilled daily reports;
 - estimate-vs-actual flagged at 110%;
 - weekly approve → lock → QuickBooks;
+- billed ahead or behind for each job, and a 13-week cash forecast;
+- plant tons checked against placed tons;
+- a live crew and job map that stops when people clock out;
 - Good/Better/Best quotes;
 - an owner home that shows only what needs action.
 

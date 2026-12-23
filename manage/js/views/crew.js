@@ -7,24 +7,20 @@ import { phaseOn, syncSummary, applyLog } from '../jobflow.js';
 import { weekSummary } from '../calc.js';
 import { WX, wxFor, wxGo, loadWeather } from '../weather.js';
 import { estTotals } from '../derive.js';
+import { EVERYONE } from '../roles.js';
+import { overview, person, timeoff, safety, PAPER } from './people.js';
+import { onBreak } from '../biz.js';
+import { T, sharing, setSharing, syncTracking } from '../track.js';
 
-const TABS = () => [
-  ['clock', 'Time clock'],
-  role() !== 'crew' && ['timesheets', 'Timesheets', db.time.filter(t => t.status === 'submitted').length || ''],
-  role() !== 'crew' && ['reports', 'Daily reports'],
-  role() !== 'crew' && ['people', 'People'],
-];
 export default {
-  title: 'Crew & time',
-  roles: ['owner', 'office', 'estimator', 'foreman', 'crew'],
-  badge: () => db.time.filter(t => !t.end && t.date < today()).length,
+  title: 'Employees',
+  roles: EVERYONE,
   render(r) {
-    const tab = r.parts[0] || (role() === 'estimator' ? 'reports' : 'clock');
-    const body = { clock, timesheets, reports, people }[tab] || clock;
-    return body(r) ;
+    const tab = r.parts[0] || (['foreman', 'crew'].includes(role()) ? 'clock' : 'overview');
+    return ({ overview, clock, timesheets, reports, people, person, timeoff, safety }[tab] || clock)(r);
   },
 };
-const page = (tab, h, body) => h + tabs(TABS(), tab, 'crew') + `<div class="page">${body}</div>`;
+const page = (tab, h, body) => h + `<div class="page">${body}</div>`;
 
 /* ---------------------------------------------------------------- clock helpers */
 // The job a crew is on today comes from its scheduled phase; the phase type sets the default cost code.
@@ -48,11 +44,12 @@ async function clockIn(staffIds, { jobId, costCode, start = nowIso(), gps }) {
     await put('time', { id: uid(), staffId, jobId, costCode, date: today(), start, end: '', breakMin: 0, hours: 0, status: 'open', source: staffIds.length > 1 ? 'crew' : 'clock', gps: where, notes: '', by: S.user ? S.user.name : '' });
   }
 }
+/** Minutes of break taken so far, including one that is still running. */
+const breakSoFar = t => num(t.breakMin) + (onBreak(t) ? Math.round((Date.now() - new Date(t.breakStart)) / 60e3) : 0);
 async function clockOut(staffIds, { end = nowIso(), breakMin = 0, injury = false, notes = '' }) {
   for (const staffId of staffIds) {
     const t = isClockedIn(staffId); if (!t) continue;
-    const brk = num(breakMin);
-    const rec = { ...t, end, breakMin: brk, injury: !!injury, notes: [t.notes, notes].filter(Boolean).join(' · ') };
+    const rec = { ...t, end, breakMin: Math.max(num(breakMin), breakSoFar(t)), breakStart: '', injury: !!injury, notes: [t.notes, notes].filter(Boolean).join(' · ') };
     rec.hours = round(hoursOf(rec), 2);
     rec.status = 'submitted'; // clocking out confirms the time; the office approves the week
     await put('time', rec);
@@ -63,7 +60,8 @@ async function clockOut(staffIds, { end = nowIso(), breakMin = 0, injury = false
 export function myDay() {
   const me = find('staff', myStaffId());
   const first = S.user ? S.user.name.split(' ')[0] : '';
-  if (!me) return hero({ eyebrow: fmtDate(today()), title: `${greeting()}${first ? ', ' + esc(first) : ''}.`, sub: 'Your login isn’t linked to a person on the crew list yet. Ask the office to link it in Settings → Users.' });
+  if (!me) return hero({ title: `${greeting()}${first ? ', ' + esc(first) : ''}.`, sub: 'Your login isn’t linked to a person on the crew list yet. Ask the office to link it in Settings → Users.' });
+
   const crew = crewOf(me.crewId), job = crew && todaysJob(crew.id);
   const est = job && find('estimates', job.estimateId);
   const scope = est ? estTotals(est).contract.sections.flatMap(s => s.lines) : [];
@@ -76,29 +74,52 @@ export function myDay() {
   const foreman = role() === 'foreman';
   const openT = isClockedIn(me.id);
   return hero({
-    eyebrow: fmtDate(today()), title: `${greeting()}, ${esc(first || me.name)}.`,
+    title: `${greeting()}, ${esc(first || me.name)}.`,
     sub: job ? `Today: ${esc(job.name)}` : 'No job on the schedule for your crew today.',
     actions: foreman && job ? btn('Daily report', 'log-new', { ic: 'clipboard', attrs: `data-job="${job.id}"` }) : '',
   }) + `<div class="page">
     <div class="grid-2">
       ${card(job ? esc(job.name) : 'Nothing scheduled', job ? `
-        <p class="lead-sm">${esc(custName(job.customerId))}${job.address ? ` · ${esc(job.address)}` : ''}</p>
+        <p class="lead-sm">${[custName(job.customerId), job.address].filter(Boolean).map(esc).join(' · ')}</p>
         <div class="btn-row">${mapUrl ? `<a class="btn btn--black btn--sm" href="${mapUrl}" target="_blank" rel="noopener">${icon('map')}<span>Directions</span></a>` : ''}${go ? `<span class="wx-inline">Weather ${badge(go)}</span>` : ''}</div>
         ${scope.length ? `<h3 class="sub-h">Scope</h3><ul class="scope">${scope.map(l => `<li><span>${esc(l.desc)}</span><b>${fix(l.qty, 0)} ${esc(l.unit)}</b></li>`).join('')}</ul>` : ''}
-        ${job.budget ? `<h3 class="sub-h">Planned materials</h3>${stats([['Hot-mix', fix(job.budget.hmaTons, 0) + ' t'], ['Base rock', fix(job.budget.baseTons, 0) + ' t'], ['Concrete', fix(job.budget.cy, 1) + ' CY'], ['Truck hours', fix(job.budget.truckHrs, 0)]])}` : ''}
+        ${job.budget ? `<h3 class="sub-h">Planned materials</h3>${stats([['Hot-mix', fix(job.budget.hmaTons, 0) + ' t'], ['Base rock', fix(job.budget.baseTons, 0) + ' t'], ['Concrete', fix(job.budget.cy, 1) + ' CY'], ['Truck hours', fix(job.budget.truckHrs, 0)]].filter(([, v]) => parseFloat(v) > 0))}` : ''}
         ${job.notes ? `<h3 class="sub-h">Notes</h3><p>${esc(job.notes)}</p>` : ''}` : '<p class="muted">Check with the superintendent for today’s assignment.</p>', { eyebrow: 'Today’s job' })}
       <div class="stack">
         ${foreman && crew ? crewCard(crew) : card('Your time', `
           <div class="clock-me">
             <strong>${openT ? `On the clock since ${fmtTime(openT.start)}` : 'Off the clock'}</strong>
             <span class="muted">${openT ? `${fmtHours(hoursOf(openT))} so far · ${esc(openT.costCode || '')}` : job ? `Clock in to ${esc(job.name)}` : 'Clock in to shop / yard'}</span>
-            ${openT ? btn('Clock out', 'clock-out-one', { kind: 'black', ic: 'stop', attrs: `data-id="${me.id}"` }) : btn('Clock in', 'clock-in-one', { ic: 'play', attrs: `data-id="${me.id}"` })}
-          </div>`, { eyebrow: 'Time clock' })}
-        ${card('This week', stats([['Hours', fmtHours(weekHrs)], ['Overtime', fmtHours(Math.max(0, weekHrs - num(db.settings.otHours || 40)))]]), { eyebrow: 'Your hours' })}
+            ${openT ? `<div class="btn-row">${btn('Clock out', 'clock-out-one', { kind: 'black', ic: 'stop', attrs: `data-id="${me.id}"` })}${btn(onBreak(openT) ? 'End break' : 'Start break', 'break-toggle', { kind: 'ghost', attrs: `data-id="${me.id}"` })}</div>` : btn('Clock in', 'clock-in-one', { ic: 'play', attrs: `data-id="${me.id}"` })}
+          </div>`)}
+        ${shareCard(openT)}
+        ${card('Your week', stats([['Hours', fmtHours(weekHrs)], ['Overtime', fmtHours(Math.max(0, weekHrs - num(db.settings.otHours || 40)))]]) + linkBtn('Ask for time off', '#crew/timeoff', { kind: 'ghost', size: 'sm', ic: 'calendar' }))}
       </div>
     </div>
   </div>`;
 }
+
+/* Sharing location is each person's own choice, on their own phone, and only counts while clocked in. */
+function shareCard(openT) {
+  const on = sharing(), state = !on ? 'Off. The office can’t see where you are.' : !openT ? 'On, but paused until you clock in.' : onBreak(openT) ? 'Paused while you’re on break.' : { on: 'On while this page is open.', denied: 'Your phone is blocking location for this site. Allow it in the browser’s settings.', unavailable: 'This phone or browser can’t share location here.' }[T.state] || (S.mode === 'local' ? 'On. Positions are only sent when the panel runs on your server.' : 'Starting…');
+  return card('Location while you work', `<div class="share">${icon('pin')}<div><p>${state}</p><p class="muted small">Shared only while you’re clocked in, never on breaks or after you clock out. The office sees your last position and today’s route. Points are deleted after ${num(db.settings.trackDays) || 90} days.</p>${btn(on ? 'Stop sharing' : 'Share while clocked in', 'share-toggle', { kind: on ? 'ghost' : 'black', size: 'sm' })}</div></div>`);
+}
+act({
+  async 'share-toggle'(el) {
+    const on = !sharing(); el.disabled = true;
+    try {
+      if (S.mode === 'server') await setSharing(on);
+      else await put('staff', { ...find('staff', myStaffId()), shareLocation: on, shareSince: on ? nowIso() : '' });
+      toast(on ? 'Location sharing is on while you’re clocked in.' : 'Location sharing is off.');
+    } catch (e) { toast(e.message, 'bad'); }
+    ui.rerender();
+  },
+  async 'break-toggle'(el) {
+    const t = isClockedIn(el.dataset.id); if (!t) return;
+    await put('time', onBreak(t) ? { ...t, breakMin: breakSoFar(t), breakStart: '' } : { ...t, breakStart: nowIso() });
+    syncTracking(); ui.rerender(); toast(onBreak(isClockedIn(el.dataset.id)) ? 'Break started.' : 'Break ended.');
+  },
+});
 
 /* ---------------------------------------------------------------- time clock tab */
 function crewCard(c) {
@@ -109,7 +130,7 @@ function crewCard(c) {
       <div><span class="eyebrow eyebrow--sm">${esc(c.name)}</span><h2>${job ? esc(job.name) : 'No job scheduled today'}</h2><small class="muted">${inCount} of ${people.length} on the clock${job ? ` · default code: ${esc(defaultCode(job))}` : ''}</small></div>
       ${can_ ? `<div class="btn-row">${inCount < people.length ? btn('Clock in crew', 'clock-in-crew', { size: 'sm', ic: 'play', attrs: `data-crew="${c.id}"` }) : ''}${inCount ? btn('Switch job', 'switch-crew', { kind: 'ghost', size: 'sm', attrs: `data-crew="${c.id}"` }) + btn('Clock out crew', 'clock-out-crew', { kind: 'black', size: 'sm', ic: 'stop', attrs: `data-crew="${c.id}"` }) : ''}</div>` : ''}
     </div>
-    <ul class="people">${people.map(personRow).join('') || '<li class="muted">No one is assigned to this crew. Set crews in Crew & time → People.</li>'}</ul>
+    <ul class="people">${people.map(personRow).join('') || '<li class="muted">No one is assigned to this crew. Set crews in Employees → People.</li>'}</ul>
   </section>`;
 }
 function personRow(p) {
@@ -118,7 +139,7 @@ function personRow(p) {
   return `<li class="person${t ? ' is-in' : ''}">
     <span class="avatar">${esc(initials(p.name))}</span>
     <span class="person__main"><strong>${esc(p.name)}${warn ? ' <span class="badge badge--red" title="CDL or DOT medical card expired">License expired</span>' : ''}</strong>
-      <small>${t ? `In since ${fmtTime(t.start)} · ${esc(j ? j.number : 'No job')} · ${esc(t.costCode || 'no cost code')}` : esc(p.title || '')}</small></span>
+      <small>${t ? `${onBreak(t) ? 'On break' : `In since ${fmtTime(t.start)}`} · ${esc(j ? j.number : 'No job')} · ${esc(t.costCode || 'no cost code')}` : esc(p.title || '')}</small></span>
     ${t ? `<span class="person__time">${fmtHours(hoursOf(t))}</span>` : ''}
     ${mine ? (t ? btn('Out', 'clock-out-one', { kind: 'ghost', size: 'sm', attrs: `data-id="${p.id}"` }) : btn('In', 'clock-in-one', { kind: 'ghost', size: 'sm', attrs: `data-id="${p.id}"` })) : ''}
   </li>`;
@@ -129,15 +150,15 @@ function clock() {
   const loose = db.staff.filter(p => p.active !== 'Inactive' && !db.settings.crews.some(c => c.id === p.crewId) && db.time.some(t => t.staffId === p.id));
   const crews = role() === 'crew' ? db.settings.crews.filter(c => c.id === (find('staff', myStaffId()) || {}).crewId) : db.settings.crews;
   return page('clock', hero({
-    eyebrow: 'Crew & time', title: 'Time clock',
+    title: 'Time clock',
     sub: `${open.length} ${open.length === 1 ? 'person is' : 'people are'} on the clock right now. Foremen can clock in the whole crew — job and cost code come from today’s schedule.`,
-    actions: can.write('time') && role() !== 'crew' ? btn('Add time', 'time-new', { kind: 'outline', ic: 'plus' }) : '',
+    actions: role() === 'crew' ? '' : (can.write('time') ? btn('Add time', 'time-new', { kind: 'ghost', ic: 'plus' }) : '') + (can.approve() ? linkBtn('Live map', '#map', { kind: 'ghost', ic: 'pin' }) : ''),
   }), `
     ${stale.length ? `<p class="alert alert--bad">${icon('clock')} ${stale.length} clock-in${stale.length === 1 ? ' was' : 's were'} never closed (${[...new Set(stale.map(t => staffName(t.staffId)))].join(', ')}). <a href="#crew/timesheets">Fix in Timesheets →</a></p>` : ''}
     <div class="clock-grid">${crews.map(crewCard).join('')}
       ${loose.length && role() !== 'crew' ? card('Office & unassigned', `<ul class="people">${loose.map(personRow).join('')}</ul>`, { eyebrow: 'Others' }) : ''}
     </div>
-    <p class="muted small">Location is stamped only at clock-in, when the box is ticked, and only with the device’s permission. Nothing is tracked off the clock.</p>`);
+    <p class="muted small" style="margin-top:14px">Location is used only while someone is clocked in and has agreed to share it from My day. Nothing is recorded off the clock or on breaks.</p>`);
 }
 
 const jobOptions = () => db.jobs.filter(j => j.status !== 'Complete').map(j => [j.id, jobLabel(j)]);
@@ -169,7 +190,7 @@ act({
   },
   async 'clock-out-one'(el) {
     const p = find('staff', el.dataset.id), t = isClockedIn(p.id);
-    await clockOut([p.id], { breakMin: hoursOf(t) > 6 ? 30 : 0 });
+    await clockOut([p.id], { breakMin: num(t.breakMin) || onBreak(t) ? 0 : hoursOf(t) > 6 ? 30 : 0 });
     toast(`${p.name} clocked out.`); ui.rerender();
   },
 });
@@ -247,12 +268,12 @@ function timesheets(r) {
   const approved = entries.filter(t => t.status === 'approved');
   const label = { open: 'Open', submitted: 'Submitted', approved: 'Approved' };
   return page('timesheets', hero({
-    eyebrow: 'Crew & time', title: 'Timesheets',
+    title: 'Timesheets',
     sub: `Week of ${fmtDate(wk)}. Foremen confirm hours at clock-out; the office approves the week, which locks it for payroll.`,
     actions: [
       can.approve() && toApprove ? btn(`Approve ${toApprove}`, 'ts-approve-all', { ic: 'check', attrs: `data-week="${wk}"` }) : '',
-      S.mode === 'server' && can.qbo() && approved.some(t => !t.qbo) ? btn('Send to QuickBooks', 'ts-qbo', { kind: 'outline', ic: 'qb', attrs: `data-week="${wk}"` }) : '',
-      btn('Download CSV', 'ts-csv', { kind: 'outline', attrs: `data-week="${wk}"` }),
+      S.mode === 'server' && can.qbo() && approved.some(t => !t.qbo) ? btn('Send to QuickBooks', 'ts-qbo', { kind: 'ghost', ic: 'qb', attrs: `data-week="${wk}"` }) : '',
+      btn('Download CSV', 'ts-csv', { kind: 'ghost', attrs: `data-week="${wk}"` }),
     ].join(''),
   }), `
     <div class="toolbar">
@@ -310,7 +331,7 @@ function reports() {
   const rows = db.logs.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const flags = g => [g.injury && '<span class="badge badge--red">Injury</span>', g.delay && '<span class="badge badge--yellow">Delay</span>', g.extraWork && '<span class="badge badge--blue">Extra work</span>', g.visitor && '<span class="badge badge--gray">Visitor</span>'].filter(Boolean).join(' ');
   return page('reports', hero({
-    eyebrow: 'Crew & time', title: 'Daily reports',
+    title: 'Daily reports',
     sub: 'Two minutes at the end of the day: hours, tons, quantities and anything that went wrong. Feeds job costing.',
     actions: can.write('logs') ? btn('New daily report', 'log-new', { ic: 'plus' }) : '',
   }), `<div class="toolbar">${searchBox()}</div>` + table([
@@ -420,26 +441,31 @@ function people() {
   const st = ui.filters.people || (ui.filters.people = { s: 'Active' });
   const rows = db.staff.filter(p => st.s === 'All' || (p.active || 'Active') === st.s).sort((a, b) => a.name.localeCompare(b.name));
   return page('people', hero({
-    eyebrow: 'Crew & time', title: 'People',
+    title: 'People',
     sub: 'Everyone on the team: crew, pay rate, and certifications with expiry dates. Expired CDLs and medical cards are flagged on the schedule.',
     actions: can.write('staff') ? btn('Add person', 'person-new', { ic: 'plus' }) : '',
   }), `<div class="toolbar"><input class="search" type="search" placeholder="Search people…" data-on-input="search" data-key="people" aria-label="Search people"><div class="chips">${['Active', 'Inactive', 'All'].map(s => `<button type="button" class="chip${s === st.s ? ' is-on' : ''}" data-act="filter" data-key="people" data-v="${s}">${s}</button>`).join('')}</div></div>` + table([
     { l: 'Name', v: p => `<span class="cell-person"><span class="avatar avatar--sm">${esc(initials(p.name))}</span><span><strong>${esc(p.name)}</strong><small class="muted block">${esc(p.title || '')}</small></span></span>`, text: p => p.name + ' ' + (p.title || '') },
     { l: 'Crew', v: p => p.crewId ? `${crewDot(p.crewId)} ${esc(crewName(p.crewId))}` : '<span class="muted">Office</span>' },
-    { l: 'Phone', v: p => p.phone ? `<a href="tel:${esc(p.phone.replace(/[^\d+]/g, ''))}">${esc(p.phone)}</a>` : '' },
+    { l: 'Phone', v: p => p.phone ? `<a onclick="event.stopPropagation()" href="tel:${esc(p.phone.replace(/[^\d+]/g, ''))}">${esc(p.phone)}</a>` : '' },
     { l: 'Certifications', v: p => (p.certs || []).map(c => { const s = expStatus(c.expires); return `<span class="badge badge--${s === 'Expired' ? 'red' : s === 'Expiring' ? 'yellow' : 'gray'}" title="${c.expires ? 'Expires ' + esc(c.expires) : 'No expiry'}">${esc(c.name)}</span>`; }).join(' ') },
     can.money() && { l: 'Rate', r: true, v: p => num(p.rate) ? money(p.rate, true) + '/h' : '' },
     { l: 'Status', v: p => badge(p.active || 'Active') },
-  ].filter(Boolean), rows, { onRow: p => `data-act="person-edit" data-id="${p.id}"` }));
+  ].filter(Boolean), rows, { onRow: p => `data-act="go" data-href="#crew/person/${p.id}"` }));
 }
 const PERSON_FIELDS = () => [
   f('name', 'Name', 'text', { req: true }), f('title', 'Job title'),
   f('crewId', 'Crew', 'select', { o: () => db.settings.crews.map(c => [c.id, c.name]), blank: 'Office / no crew' }), f('active', 'Status', 'select', { o: ['Active', 'Inactive'], noBlank: true }),
   f('phone', 'Phone', 'tel'), f('email', 'Email', 'email'),
   can.money() && f('rate', 'Hourly pay rate', 'money', { help: 'Used for job costing (plus burden from Settings).' }),
-  f('hired', 'Hire date', 'date'), f('emergency', 'Emergency contact', 'text', { wide: true }),
+  f('employment', 'Employment', 'select', { o: ['Full time', 'Part time', 'Seasonal', 'Temporary'] }), f('hired', 'Hire date', 'date'),
+  can.money() && f('timeOffDays', 'Paid days off per year', 'number'), can.money() && f('reviewOn', 'Next review', 'date'),
+  f('emergency', 'Emergency contact', 'text', { wide: true }),
   f('certs', 'Certifications & licenses', 'html', { wide: true, html: certsEditor }),
-  f('notes', 'Notes', 'textarea', { wide: true }),
+  f('shirt', 'Shirt and vest size'), f('boots', 'Boot and glove size'), f('ppeOn', 'Safety gear issued', 'date'), f('vehicle', 'Assigned vehicle'),
+  f('issued', 'Keys, cards and tools they have', 'text', { wide: true }),
+  can.money() && f('paperwork', 'Paperwork on file', 'html', { wide: true, html: v => `<div class="checks checks--cols">${PAPER.map(([k, l]) => `<label><input type="checkbox" name="paper_${k}"${v && v[k] ? ' checked' : ''}> ${l}</label>`).join('')}</div>` }),
+  can.money() && f('notes', 'Private notes (owner, manager and office only)', 'textarea', { wide: true, help: 'Don’t put Social Security, bank or medical details here.' }),
 ].filter(Boolean);
 function certsEditor(list) {
   const row = c => `<div class="cert-row"><input list="cert-list" name="cert_name" value="${esc(c.name)}" placeholder="Certification" aria-label="Certification"><input name="cert_number" value="${esc(c.number || '')}" placeholder="Number" aria-label="Number"><input type="date" name="cert_expires" value="${esc(c.expires || '')}" aria-label="Expires"><button type="button" class="x" data-act="cert-del" aria-label="Remove">×</button></div>`;
@@ -450,7 +476,7 @@ act({
   'person-edit'(el) { const p = find('staff', el.dataset.id); formDrawer({ eyebrow: 'People', title: esc(p.name), fields: PERSON_FIELDS(), rec: p, submit: 'person-save', del: can.write('staff') ? 'person-del' : '' }); },
   'cert-add'(el) { $('.certs', el.closest('.field')).insertAdjacentHTML('beforeend', certsEditor([{ name: '' }]).match(/<div class="cert-row">[\s\S]*?<\/div>/)[0]); },
   'cert-del'(el) { el.closest('.cert-row').remove(); },
-  async 'person-del'(el) { if (!confirmTwice(el, 'Click again to delete')) return; await del('staff', el.closest('form').dataset.id); closeDrawer(); ui.rerender(); toast('Person removed.'); },
+  async 'person-del'(el) { if (!confirmTwice(el, 'Click again to delete')) return; await del('staff', el.closest('form').dataset.id); closeDrawer(); if (location.hash.startsWith('#crew/person/')) location.hash = 'crew/people'; else ui.rerender(); toast('Person removed.'); },
 });
 onSubmit({
   async 'person-save'(form) {
@@ -458,6 +484,7 @@ onSubmit({
     const v = collect(form, fields), prev = form.dataset.id ? find('staff', form.dataset.id) : null;
     const names = $$('[name=cert_name]', form), nums = $$('[name=cert_number]', form), exps = $$('[name=cert_expires]', form);
     v.certs = names.map((n, i) => ({ name: n.value.trim(), number: nums[i].value.trim(), expires: exps[i].value })).filter(c => c.name);
+    if (can.money()) v.paperwork = Object.fromEntries(PAPER.map(([k]) => [k, !!(form.elements['paper_' + k] && form.elements['paper_' + k].checked)]));
     await put('staff', { ...(prev || { id: uid() }), ...v }); closeDrawer(); ui.rerender(); toast(`${v.name} saved.`);
   },
 });
